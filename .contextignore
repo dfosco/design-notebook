@@ -1,0 +1,7 @@
+.github/copilot-instructions.md
+.agents/plans/**
+.agents/evidence/**
+tests/release/evidence/**
+src/vendor/**
+*.generated.*
+*.log

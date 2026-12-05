@@ -1,3 +1,8 @@
 node_modules/
 /example-notebook/
 .DS_Store
+
+# Local SigMap output
+/.context/
+/.sigmap-cache.json
+/.github/copilot-instructions.md

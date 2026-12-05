@@ -1,0 +1,12 @@
+{
+  "srcDirs": ["."],
+  "exclude": [
+    "node_modules", ".git", ".context", ".sigmap-cache.json", ".lanes",
+    ".design-notebook", ".vite", ".cache", "dist", "build", "out", "coverage", "vendor"
+  ],
+  "strategy": "index",
+  "monorepo": false,
+  "adapters": ["copilot"],
+  "secretScan": true,
+  "mcp": { "autoRegister": false }
+}
