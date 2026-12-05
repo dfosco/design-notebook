@@ -5,7 +5,7 @@ import { Document } from '../docs/index.js'
 import { SiteView } from '../sites/index.js'
 import { normalizeRouteBase, parseArtifactPath } from '../../core/runtime/notebook-routes.js'
 import { artifactForSelection, artifactViews, firstArtifactSelection, selectionHref } from './model.js'
-import { NotebookChrome } from '../../vendor/hypercanvas/NotebookShell/NotebookChrome.jsx'
+import { NotebookCanvasToolbar, NotebookChrome } from '../../vendor/hypercanvas/NotebookShell/NotebookChrome.jsx'
 import '../../vendor/tiny-canvas/upstream/tiny-canvas.css'
 import '../../vendor/tiny-canvas/style.css'
 import './style.css'
@@ -162,17 +162,20 @@ function resolverForShell({ resolveArtifact, resolveAsset, artifacts, mode, base
   }
 }
 
-function CanvasScene({ artifact, scene, diagnostics, mode, revision, saveCanvasGeometry, onDiagnostic }) {
+function CanvasScene({ artifact, scene, diagnostics, mode, revision, saveCanvasGeometry, onDiagnostic, toolsVisible }) {
   useEffect(() => {
     for (const diagnostic of diagnostics) onDiagnostic?.({ ...diagnostic, artifactPath: artifact.path })
   }, [artifact.path, diagnostics, onDiagnostic])
   return React.createElement(React.Fragment, null,
-    React.createElement(InteractiveCanvas, { scene, canvasId: scene.canvasId, revision, mode, saveCanvasGeometry }),
+    React.createElement(InteractiveCanvas, {
+      scene, canvasId: scene.canvasId, revision, mode, saveCanvasGeometry,
+      renderControls: controls => toolsVisible ? React.createElement(NotebookCanvasToolbar, controls) : null,
+    }),
     diagnostics.length ? diagnosticList(diagnostics) : null,
   )
 }
 
-function CanvasSurface({ artifact, graph, mode, baseUrl, resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, onDiagnostic }) {
+function CanvasSurface({ artifact, graph, mode, baseUrl, resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, onDiagnostic, toolsVisible }) {
   return React.createElement(AsyncPayload, { artifact, loader: loadCanvas, missingMessage: 'The host did not provide a canvas payload loader.' }, payload => {
     const source = typeof payload === 'string' ? payload : payload?.source
     const revision = typeof payload === 'object' && payload !== null ? payload.revision : undefined
@@ -185,7 +188,7 @@ function CanvasSurface({ artifact, graph, mode, baseUrl, resolveArtifact, resolv
     }
     const allDiagnostics = [...materialized.diagnostics, ...diagnostics]
     if (materialized.status === 'invalid') return React.createElement('div', { className: 'notebook-shell__unavailable', role: 'status' }, 'Canvas replay is invalid. Source content is preserved.', diagnosticList(allDiagnostics))
-    return React.createElement(CanvasScene, { artifact, scene: { ...materialized.scene, canvasId: materialized.canvasId }, diagnostics: allDiagnostics, mode, revision, saveCanvasGeometry, onDiagnostic })
+    return React.createElement(CanvasScene, { artifact, scene: { ...materialized.scene, canvasId: materialized.canvasId }, diagnostics: allDiagnostics, mode, revision, saveCanvasGeometry, onDiagnostic, toolsVisible })
   })
 }
 
@@ -253,14 +256,14 @@ function LoadedDocument({ result, artifact, graph, mode, baseUrl, resolveArtifac
   return React.createElement(Document, { Content, artifact, artifacts: graph?.artifacts ?? EMPTY, mode, baseUrl, resolveArtifact, resolveAsset, onDiagnostic })
 }
 
-function RenderArtifact({ artifact, selection, graph, mode, baseUrl, resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, loadDocument, onDiagnostic }) {
+function RenderArtifact({ artifact, selection, graph, mode, baseUrl, resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, loadDocument, onDiagnostic, toolsVisible }) {
   if (!artifact) return React.createElement('div', { className: 'notebook-shell__empty', role: 'status' }, selection?.artifactId ? `No discovered artifact has ID "${selection.artifactId}".` : 'Select an artifact to review it.')
   if (artifact.available === false) return React.createElement(UnavailableArtifact, { artifact })
   const views = artifactViews(artifact)
   const viewId = selection?.viewId ?? views[0]?.id
   if (artifact.kind === 'prototype') return React.createElement(PrototypeSurface, { artifact, viewId, mode, baseUrl, resolveArtifact, onDiagnostic })
   if (artifact.kind === 'site') return React.createElement(SiteView, { artifactId: artifact.id, viewId, artifacts: graph?.artifacts ?? EMPTY, mode, resolveArtifact, resolveAsset, onDiagnostic })
-  if (artifact.kind === 'canvas') return React.createElement(CanvasSurface, { artifact, graph, mode, baseUrl, resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, onDiagnostic })
+  if (artifact.kind === 'canvas') return React.createElement(CanvasSurface, { artifact, graph, mode, baseUrl, resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, onDiagnostic, toolsVisible })
   if (artifact.kind === 'doc') return React.createElement(AsyncPayload, { artifact, loader: loadDocument, missingMessage: 'The host did not provide a document module loader.' }, result => React.createElement(LoadedDocument, { result, artifact, graph, mode, baseUrl, resolveArtifact, resolveAsset, onDiagnostic }))
   return React.createElement('section', { className: 'notebook-shell__unavailable', role: 'status' }, `Unsupported artifact kind: ${String(artifact.kind)}`)
 }
@@ -272,8 +275,23 @@ export function NotebookShell({ graph, error, mode = 'local', baseUrl, routeBase
   const initialRoute = useMemo(() => parseShellRoute(currentUrl(baseUrl), artifacts, entries, routeBase), [baseUrl, artifacts, entries, routeBase])
   const [route, setRoute] = useState(initialRoute)
   const selection = route.selection
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(() => !globalThis.matchMedia?.('(max-width: 720px)').matches)
+  const [theme, setTheme] = useState('system')
+  const [toolsVisible, setToolsVisible] = useState(true)
   const effectiveBaseUrl = currentUrl(baseUrl)
+  useEffect(() => {
+    const root = document.documentElement
+    const previous = root.dataset.sbToolbarTheme
+    const system = globalThis.matchMedia?.('(prefers-color-scheme: dark)')
+    const update = () => { root.dataset.sbToolbarTheme = theme === 'system' ? (system?.matches ? 'dark' : 'light') : theme }
+    update()
+    if (theme === 'system') system?.addEventListener('change', update)
+    return () => {
+      system?.removeEventListener('change', update)
+      if (previous === undefined) delete root.dataset.sbToolbarTheme
+      else root.dataset.sbToolbarTheme = previous
+    }
+  }, [theme])
   useEffect(() => {
     const syncRoute = () => {
       const next = parseShellRoute(currentUrl(baseUrl), artifacts, entries, routeBase)
@@ -309,7 +327,7 @@ export function NotebookShell({ graph, error, mode = 'local', baseUrl, routeBase
       React.createElement(RouteIssue, { route }),
       diagnostics.length ? React.createElement('details', { className: 'notebook-shell__graph-diagnostics' },
         React.createElement('summary', null, `${diagnostics.length} notebook diagnostic${diagnostics.length === 1 ? '' : 's'}`), diagnosticList(diagnostics)) : null,
-      React.createElement(RenderArtifact, { artifact: selected, selection, graph, mode, baseUrl: effectiveBaseUrl, resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, loadDocument, onDiagnostic }))
+      React.createElement(RenderArtifact, { artifact: selected, selection, graph, mode, baseUrl: effectiveBaseUrl, resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, loadDocument, onDiagnostic, toolsVisible }))
   const toolbarExtras = selected && (selected.kind === 'prototype' || selected.kind === 'site')
     ? viewControls(selected, selectedViewId, selectView)
     : null
@@ -325,6 +343,10 @@ export function NotebookShell({ graph, error, mode = 'local', baseUrl, routeBase
     onSidebarOpenChange: setSidebarOpen,
     onBack: () => globalThis.history?.back(),
     onForward: () => globalThis.history?.forward(),
+    theme,
+    onThemeChange: setTheme,
+    toolsVisible,
+    onToggleTools: () => setToolsVisible(current => !current),
     trailing: toolbarExtras,
     mode,
     className: `notebook-shell ${className}`.trim(),

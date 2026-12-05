@@ -27,6 +27,11 @@ The distribution entry exposes the package's `Canvas`, `Block`, `Note`, `Mark`,
 `react-markdown` dependencies. The adjacent hashed chunks are part of the
 published distribution closure and are kept with its entry and stylesheet.
 No private application modules are imported by the notebook adapter.
+The notebook wrapper adds an opt-in `renderControls` seam to the pinned
+`Image-Dv6N7c_d.js` chunk (adapted SHA-256
+`bb8886c6f09ab47f4061a9b0c5f923c6b8e1653b0b5d2125d1270a8882f52ba1`; the table
+records the upstream files). It delegates to Tiny Canvas's existing zoom
+actions and leaves its default controls unchanged for other consumers.
 
 The shell chrome is adapted from Hypercanvas Storyboard's
 `packages/storyboard/src/internals/NotebookShell/NotebookShell.jsx`,

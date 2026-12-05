@@ -10,6 +10,13 @@
 @import "tw-animate-css";
 
 @theme static {
+  --color-sidebar: oklch(0.93134775 0.01210885 291.27867257);
+  --color-shell-header: oklch(0.90676641 0.01781898 296.60950357);
+  --color-field: oklch(0.99460766 0.00263436 286.35185256);
+  --color-hover: #818b9824;
+  --color-tool-selected: oklch(0.85313402 0.03531191 300.2332825);
+  --color-tool-ring: oklch(0.4857646 0.04161864 293.60742543 / 0.4);
+  --shadow-menu: 0 10px 28px rgb(40 36 52 / 14%);
   --color-background: #ffffff;
   --color-background-muted: #f6f8fa;
   --color-background-inset: #f6f8fa;
@@ -178,6 +185,13 @@
  :root[data-sb-toolbar-theme^="dark"] :is([data-core-ui-toolbar], [data-sidepanel], [data-hc-surface="toolbar"], [data-slot="dropdown-menu-content"][data-hc-ui], [data-slot="dropdown-menu-sub-content"][data-hc-ui], [data-slot="command-palette-content"][data-hc-ui], [data-slot="dialog-overlay"][data-hc-ui], [data-slot="dialog-content"][data-hc-ui], [data-slot="popover-content"][data-hc-ui], [data-slot="select-content"][data-hc-ui], [data-slot="tooltip-content"][data-hc-ui]),
  [data-sb-surface="canvas"][data-sb-canvas-theme^="dark"],
  [data-sb-surface="toolbar"][data-sb-toolbar-theme^="dark"] {
+  --ds-color-sidebar: oklch(0.23965891 0.0152113 290.93664037);
+  --ds-color-shell-header: oklch(0.20406588 0.01190203 292.95836488);
+  --ds-color-field: oklch(0.27445676 0.02020625 289.16001486);
+  --ds-color-hover: #818b9838;
+  --ds-color-tool-selected: oklch(0.44062819 0.05410077 293.79148095);
+  --ds-color-tool-ring: oklch(0.79395927 0.04248037 294.58265222 / 0.5);
+  --ds-shadow-menu: 0 12px 30px rgb(0 0 0 / 45%);
   --ds-color-background: #0d1117;
   --ds-color-background-muted: #151b23;
   --ds-color-background-inset: #010409;

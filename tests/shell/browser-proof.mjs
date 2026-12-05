@@ -313,7 +313,7 @@ try {
   assert.match(await chart.textContent(), /The circulation chart is not included in this first-look viewer/)
   assert.match(await chart.textContent(), /Compare the source report when available\./)
   const beforeControls = await readFile(canvasPath, 'utf8')
-  const zoomLabel = page.locator('.tc-canvas-zoom-value')
+  const zoomLabel = page.getByRole('button', { name: 'Reset zoom' })
   const zoomBefore = await zoomLabel.textContent()
   await page.getByRole('button', { name: 'Zoom in' }).click()
   const zoomAfter = await zoomLabel.textContent()

@@ -261,6 +261,7 @@ function Qr({
   onWheel: ne,
   onSelectionChange: b,
   onReset: N,
+  renderControls,
   ...I
 }) {
   const [$, G] = O(null), [Z, we] = O("idle"), [Q, C] = O(qe), R = re(null), v = re(qe), B = re(0), V = re(null), K = re(null), D = mr({ reload: !0 });
@@ -408,7 +409,15 @@ function Qr({
             children: Ne
           }
         ),
-        /* @__PURE__ */ X("div", { className: "tc-canvas-controls tc-no-drag", children: [
+        renderControls ? renderControls({
+          zoom: _,
+          canZoomOut: Q > 0,
+          canZoomIn: Q < Me.length - 1,
+          zoomOut: () => Ee(v.current - 1),
+          zoomIn: () => Ee(v.current + 1),
+          zoomReset: () => Ee(qe),
+          setZoomIndex: Ee,
+        }) : /* @__PURE__ */ X("div", { className: "tc-canvas-controls tc-no-drag", children: [
           /* @__PURE__ */ X("div", { className: "tc-canvas-zoom", role: "group", "aria-label": "Canvas zoom", children: [
             /* @__PURE__ */ s(
               "button",

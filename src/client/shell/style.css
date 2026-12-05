@@ -1,5 +1,5 @@
 :root {
-  --dn-shell-sidebar-width: 286px;
+  --dn-shell-sidebar-width: 248px;
   --dn-shell-surface: var(--ds-color-background, #fff);
   --dn-shell-page: var(--ds-color-background-muted, #f6f8fa);
   --dn-shell-text: var(--ds-color-foreground, #1f2328);
@@ -143,6 +143,7 @@ body:has(.notebook-shell) {
 }
 
 .notebook-shell__canvas-status[role="alert"] { color: var(--dn-shell-warning); }
+.notebook-shell[data-toolbars-visible="true"] .notebook-shell__canvas-status { bottom: 72px; }
 
 .notebook-shell__canvas-viewport .tc-canvas {
   position: absolute;
@@ -154,7 +155,7 @@ body:has(.notebook-shell) {
   max-width: none;
   border: 0;
   border-radius: 0;
-  background-color: #f8fafc;
+  background-color: var(--dn-shell-page);
   overscroll-behavior: contain;
   --bgColor-default: var(--dn-shell-surface);
   --bgColor-muted: var(--dn-shell-page);

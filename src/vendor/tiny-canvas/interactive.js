@@ -202,9 +202,9 @@ function widgetElement(item, geometry, origin, mode, onCommit) {
 }
 
 function currentZoom(root) {
-  const value = root?.querySelector('.tc-canvas-zoom-value')?.textContent || '100%'
+  const value = root?.querySelector('.tc-canvas-board')?.style.getPropertyValue('--tc-canvas-zoom')
   const parsed = Number.parseFloat(value)
-  return Number.isFinite(parsed) ? parsed / 100 : 1
+  return Number.isFinite(parsed) ? parsed : 1
 }
 
 function nextFrame() {
@@ -225,7 +225,7 @@ async function setZoom(root, desired) {
 }
 
 /** Renders the pinned Tiny Canvas component closure with notebook-owned geometry persistence. */
-export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', saveCanvasGeometry }) {
+export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', saveCanvasGeometry, renderControls }) {
   const root = useRef(null)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
   const [geometryOverrides, setGeometryOverrides] = useState({})
@@ -328,14 +328,18 @@ export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', s
     })
   }, [canvasId, items, mode, saveCanvasGeometry])
 
-  const fit = useCallback(async () => {
+  const fit = useCallback(async setZoomIndex => {
     const canvas = root.current?.querySelector('.tc-canvas')
     const boardElement = root.current?.querySelector('.tc-canvas-board')
     if (!canvas || !boardElement || !viewport.width || !viewport.height) return
     const contentWidth = Math.max(1, board.bounds.right - board.bounds.left)
     const contentHeight = Math.max(1, board.bounds.bottom - board.bounds.top)
     const target = Math.min(2, viewport.width / contentWidth, viewport.height / contentHeight)
-    await setZoom(root.current, target)
+    if (setZoomIndex) {
+      const zoomIndex = ZOOM_LEVELS.findLastIndex(value => value <= target)
+      setZoomIndex(Math.max(0, zoomIndex))
+      await nextFrame()
+    } else await setZoom(root.current, target)
     const scale = currentZoom(root.current)
     canvas.scrollLeft = Math.max(0, (board.bounds.left - board.origin.x + contentWidth / 2) * scale - canvas.clientWidth / 2)
     canvas.scrollTop = Math.max(0, (board.bounds.top - board.origin.y + contentHeight / 2) * scale - canvas.clientHeight / 2)
@@ -360,12 +364,13 @@ export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', s
         dotted: true,
         copyable: false,
         resettable: false,
+        renderControls: renderControls ? ({ setZoomIndex, ...zoomControls }) => renderControls({ ...zoomControls, zoomToFit: () => { void fit(setZoomIndex) } }) : undefined,
         onPointerDown: event => {
           if (event.target === event.currentTarget) event.currentTarget.focus({ preventScroll: true })
         },
       }, ...items.map(item => widgetElement(item, item.geometry, board.origin, mode, commit))),
       scene.title ? h('h1', { className: 'notebook-shell__canvas-title' }, scene.title) : null,
-      h('button', {
+      !renderControls && h('button', {
         type: 'button',
         className: 'tc-canvas-control tc-no-drag notebook-shell__canvas-fit',
         onClick: () => { void fit() },

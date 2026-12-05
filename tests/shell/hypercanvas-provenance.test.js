@@ -17,7 +17,7 @@ test('vendored chrome retains pinned upstream component source and records its a
   ])
 
   assert.match(provenance, /bf1b4bc3a3158f90f37600e9e270ab68e6d0bd7f/)
-  assert.match(provenance, /SidebarProvider.*Sidebar.*header\/separator\/content\/footer/s)
+  assert.match(provenance, /32355097147937081a3cca29a463090dd2f8d1c0/)
   assert.match(provenance, /MIT licensed/)
   assert.equal(license.trim(), 'MIT')
   assert.match(sidebar, /function SidebarProvider/)
@@ -47,6 +47,7 @@ test('vendored Tailwind pipeline and generated CSS use the isolated ds namespace
       read('chrome/ui/sheet.jsx'),
       read('chrome/ui/tooltip.jsx'),
       read('NotebookShell/NotebookChrome.jsx'),
+      read('CanvasToolsPresentation/CanvasToolsPresentation.jsx'),
     ]),
   ])
 
