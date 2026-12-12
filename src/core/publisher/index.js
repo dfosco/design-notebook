@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { build as viteBuild } from 'vite'
 import react from '@vitejs/plugin-react'
+import { notebookShellStylesPlugins } from '../runtime/shell-styles.js'
 import { compileDocument } from '../docs/index.js'
 import { discoverNotebook, resolveNotebookPath, NOTEBOOK_INFRASTRUCTURE_DIRECTORIES } from '../artifacts/discovery.js'
 import { replayCanvas } from '../../canvas-format/index.js'
@@ -580,7 +581,7 @@ async function buildShellBundle(stageRoot, outputDirectory, source, documentModu
     root: stageRoot,
     configFile: false,
     base,
-    plugins: [aliasPlugin(), entryPlugin, react()],
+    plugins: [aliasPlugin(), ...notebookShellStylesPlugins(), entryPlugin, react()],
     resolve: { alias: Object.fromEntries(ALIASES), dedupe: ['react', 'react-dom'] },
     build: {
       outDir: outputDirectory,

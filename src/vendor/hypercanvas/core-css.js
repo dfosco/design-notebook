@@ -186,7 +186,7 @@ export default function coreCss(options = {}) {
       if (!development) {
         const staticFile = [path.join(packageRoot, 'src/vendor/hypercanvas/generated/tailwind.css')]
           .find(file => fs.existsSync(file))
-        if (staticFile) { this.addWatchFile(staticFile); return fs.readFileSync(staticFile, 'utf8') }
+        if (staticFile && (!options.compileProduction || immutable)) { this.addWatchFile(staticFile); return fs.readFileSync(staticFile, 'utf8') }
         if (immutable) throw new Error('Packaged vendored chrome stylesheet is missing; rebuild the application rather than JIT-compiling Core at runtime')
       }
       const result = await styles()

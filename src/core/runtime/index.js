@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { createServer as createViteServer, build as viteBuild } from 'vite'
 import react from '@vitejs/plugin-react'
 import statefully from '@dfosco/statefully/vite'
-import coreCss from '../../vendor/hypercanvas/core-css.js'
+import { notebookShellStylesPlugins } from './shell-styles.js'
 import { discoverNotebook, resolveNotebookPath, NOTEBOOK_INFRASTRUCTURE_DIRECTORIES } from '../artifacts/discovery.js'
 import { compileDocument } from '../docs/index.js'
 import { replayCanvas } from '../../canvas-format/index.js'
@@ -19,8 +19,6 @@ const REFRESH_EVENT = 'design-notebook:refresh'
 const BUILD_OUTPUT_MANIFEST = '.design-notebook-output.json'
 const PACKAGE_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const SHELL_ENTRY = fileURLToPath(new URL('./shell-entry.js', import.meta.url))
-const HYPERCANVAS_NOTEBOOK_CHROME = fileURLToPath(new URL('../../vendor/hypercanvas/NotebookShell/NotebookChrome.jsx', import.meta.url))
-const HYPERCANVAS_TAILWIND_SOURCE = fileURLToPath(new URL('../../vendor/hypercanvas/generated/tailwind.source.css', import.meta.url))
 const HOST_OPTIMIZE_DEPS = [
   'react', 'react-dom/client', 'react-markdown',
   '@base-ui/react/button', '@base-ui/react/dialog', '@base-ui/react/input',
@@ -75,22 +73,6 @@ const hostDependencyPlugin = {
     if (id === 'react-dom' || id.startsWith('react-dom/')) return require.resolve(id)
     return undefined
   },
-}
-
-function runtimeChromeStylesPlugin() {
-  let command = 'serve'
-  return {
-    name: 'design-notebook-hypercanvas-style-entry',
-    enforce: 'pre',
-    configResolved(config) { command = config.command },
-    resolveId(source, importer) {
-      if (command !== 'serve' || !importer || path.resolve(importer.split('?')[0]) !== HYPERCANVAS_NOTEBOOK_CHROME) return null
-      if (['../generated/tailwind.css', '../generated/tailwind.source.css'].includes(source.split('?')[0])) {
-        return HYPERCANVAS_TAILWIND_SOURCE
-      }
-      return null
-    },
-  }
 }
 
 export { createPrototypeRouteBinding, prototypeRouteBasePath } from './route.js'
@@ -781,8 +763,7 @@ export async function createNotebookRuntime({ root, base = '/', host = '127.0.0.
     server: { host, port, strictPort: false, fs: { allow: [notebookRoot, PACKAGE_ROOT] } },
     plugins: [
       hostDependencyPlugin,
-      runtimeChromeStylesPlugin(),
-      coreCss({ packageRoot: PACKAGE_ROOT }),
+      ...notebookShellStylesPlugins(),
       createDocumentModulesPlugin(runtime),
       statePlugin,
       react(),
