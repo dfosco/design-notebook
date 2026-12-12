@@ -1,3 +1,4 @@
+import { observeFrameHeight } from '../../core/runtime/frame-height.js'
 import React, { createContext, useContext, useEffect, useId, useMemo, useRef } from 'react'
 import { materializeCanvas } from '../../canvas-renderer/index.js'
 import { renderScene } from '../../vendor/tiny-canvas/index.js'
@@ -103,17 +104,41 @@ function CanvasPrimitive({ type, props, fallbackType, className = '' }) {
   useEffect(() => {
     const root = container.current
     if (!root) return undefined
-    let dispose = () => {}
-    const draw = () => {
-      const width = Math.max(1, Math.floor(root.clientWidth || 960))
-      const height = Math.max(1, Math.floor(width * 9 / 16))
-      dispose()
-      dispose = renderScene(root, documentCanvasScene(materialized.scene, width, height))
+    const widthOf = () => Math.max(1, Math.floor(root.clientWidth || 960))
+    const explicitHeight = Number.isFinite(props.height) && props.height > 0
+    const initialHeight = explicitHeight ? props.height : Math.max(240, Math.floor(widthOf() * 9 / 16))
+    const dispose = renderScene(root, documentCanvasScene(materialized.scene, widthOf(), initialHeight))
+    const board = root.querySelector('.canvas-scene')
+    const item = board?.querySelector('.canvas-scene__item')
+    if (!board || !item) return dispose
+    let height = initialHeight
+    const applyHeight = value => {
+      height = value
+      board.style.height = item.style.height = value + 'px'
     }
-    draw()
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(draw) : null
+    const frame = item.querySelector('iframe')
+    const image = item.querySelector('img')
+    const imageHeight = () => {
+      if (!explicitHeight && image?.naturalWidth) applyHeight(Math.max(1, Math.round(widthOf() * image.naturalHeight / image.naturalWidth) + (type === 'site' ? 36 : 2)))
+    }
+    let previousWidth = widthOf()
+    const resize = () => {
+      const width = widthOf()
+      if (width === previousWidth) return
+      previousWidth = width
+      board.style.width = item.style.width = width + 'px'
+      if (!explicitHeight && !frame && !image?.naturalWidth) applyHeight(Math.max(240, Math.floor(width * 9 / 16)))
+      imageHeight()
+    }
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
     observer?.observe(root)
-    return () => { observer?.disconnect(); dispose() }
+    image?.addEventListener('load', imageHeight)
+    imageHeight()
+    const unobserve = !explicitHeight && frame ? observeFrameHeight(frame, value => {
+      const next = value + 2 + (type === 'site' ? 36 : 0)
+      if (Math.abs(next - height) > 2) applyHeight(next)
+    }) : () => {}
+    return () => { observer?.disconnect(); image?.removeEventListener('load', imageHeight); unobserve(); dispose() }
   }, [materialized, type])
 
   useEffect(() => {
@@ -126,6 +151,7 @@ function CanvasPrimitive({ type, props, fallbackType, className = '' }) {
   const placeholder = initialWidgetMessage(materialized.scene.items[0])
   return React.createElement('figure', {
     className: `doc-widget ${className}`.trim(),
+    ...(Number.isFinite(props.width) && props.width > 0 ? { style: { maxWidth: props.width } } : {}),
     'data-widget-type': type,
     'data-widget-id': widgetId,
     'data-source-kind': fallbackType ?? type,
