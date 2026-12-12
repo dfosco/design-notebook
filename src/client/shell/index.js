@@ -1,3 +1,4 @@
+import { bindNotebookFrameTheme } from '../../core/runtime/frame-theme.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { materializeCanvas } from '../../canvas-renderer/index.js'
 import { InteractiveCanvas } from '../../vendor/tiny-canvas/interactive.js'
@@ -282,12 +283,22 @@ export function NotebookShell({ graph, error, mode = 'local', baseUrl, routeBase
   useEffect(() => {
     const root = document.documentElement
     const previous = root.dataset.sbToolbarTheme
+    const previousScheme = root.style.colorScheme
+    let releaseFrames = () => {}
     const system = globalThis.matchMedia?.('(prefers-color-scheme: dark)')
-    const update = () => { root.dataset.sbToolbarTheme = theme === 'system' ? (system?.matches ? 'dark' : 'light') : theme }
+    const update = () => {
+      const next = theme === 'system' ? (system?.matches ? 'dark' : 'light') : theme
+      root.dataset.sbToolbarTheme = next
+      root.style.colorScheme = next
+      releaseFrames()
+      releaseFrames = bindNotebookFrameTheme(document, next)
+    }
     update()
     if (theme === 'system') system?.addEventListener('change', update)
     return () => {
       system?.removeEventListener('change', update)
+      releaseFrames()
+      root.style.colorScheme = previousScheme
       if (previous === undefined) delete root.dataset.sbToolbarTheme
       else root.dataset.sbToolbarTheme = previous
     }

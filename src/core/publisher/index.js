@@ -238,6 +238,7 @@ function canvasRenderableProps(widget, artifact, diagnostics) {
     }
   } else if (widget?.type === 'prototype' || widget?.type === 'site') {
     copy(['artifactId', 'viewId', ...dimensions])
+    if (widget.type === 'prototype' && ['light', 'dark', 'system'].includes(source.frameThemeOverride)) props.frameThemeOverride = source.frameThemeOverride
     if (typeof source.artifactId !== 'string' && typeof source.src === 'string' && !unsafeStaticReference(source.src)) props.src = source.src
     else if (typeof source.artifactId !== 'string' && typeof source.src === 'string' && unsafeStaticReference(source.src)) {
       diagnostics.push(diagnostic('LOCAL_OR_INVALID_ARTIFACT_REFERENCE_EXCLUDED', 'A local or invalid artifact reference was excluded from the published canvas snapshot.', artifact, { input: artifact.descriptorPath }))

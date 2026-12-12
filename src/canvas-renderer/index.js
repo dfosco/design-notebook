@@ -1,3 +1,4 @@
+import { prototypeThemeUrl } from '../core/runtime/frame-theme.js'
 import { replayCanvas } from '../canvas-format/index.js'
 
 const DEFAULT_GEOMETRY = Object.freeze({ width: 320, height: 180 })
@@ -159,7 +160,7 @@ function materializeItem(placement, artifacts, options, diagnostics) {
       code: 'unavailable-prototype', severity: 'warning', widgetId: placement.id,
       message: `Prototype widget ${placement.id} has no resolved local or published entry URL.`,
     })
-    return { ...item, kind: 'frame', src: isHttpUrl(src) ? src : null, title: artifact?.title ?? `Prototype ${placement.id}` }
+    return { ...item, kind: 'frame', src: isHttpUrl(src) ? prototypeThemeUrl(src, data.frameThemeOverride) : null, title: artifact?.title ?? `Prototype ${placement.id}` }
   }
 
   if (kind === 'site') {

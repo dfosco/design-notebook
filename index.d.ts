@@ -138,3 +138,5 @@ export interface SiteViewProps {
 }
 
 export function SiteView(props: SiteViewProps): import('react').ReactElement
+
+export function usePrototypeTheme(fallback?: 'light' | 'dark' | 'system'): 'light' | 'dark'
