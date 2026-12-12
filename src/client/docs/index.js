@@ -80,14 +80,15 @@ function CanvasPrimitive({ type, props, fallbackType, className = '' }) {
   const container = useRef(null)
   const reactId = useId()
   const widgetId = typeof props.id === 'string' && props.id.trim() ? props.id : `doc-${reactId}`
+  // Authored widget props are serializable; an identical MDX render must not remount a live frame.
+  const source = JSON.stringify({
+    event: 'canvas_created',
+    formatVersion: 1,
+    canvasId: 'document-view',
+    widgets: [{ id: widgetId, type, position: { x: 0, y: 0 }, props }],
+  })
   const materialized = useMemo(() => {
     const resolverDiagnostics = []
-    const source = JSON.stringify({
-      event: 'canvas_created',
-      formatVersion: 1,
-      canvasId: 'document-view',
-      widgets: [{ id: widgetId, type, position: { x: 0, y: 0 }, props }],
-    })
     const result = materializeCanvas(source, resolverOptions(context ?? { mode: 'local' }, resolverDiagnostics))
     if (!resolverDiagnostics.length) return result
     const diagnostics = [...result.diagnostics, ...resolverDiagnostics]
@@ -99,7 +100,7 @@ function CanvasPrimitive({ type, props, fallbackType, className = '' }) {
         notices: [...result.scene.notices, ...resolverDiagnostics.map(item => item.message).filter(Boolean)],
       },
     }
-  }, [context, props, type, widgetId])
+  }, [context, source])
 
   useEffect(() => {
     const root = container.current
