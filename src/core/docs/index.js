@@ -1,4 +1,5 @@
 import { parseDocument } from 'yaml'
+import remarkGfm from 'remark-gfm'
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
@@ -139,7 +140,7 @@ export async function compileDocument(source, options = {}) {
     const vfile = await compile(parsed.body, {
       development: false,
       outputFormat: 'program',
-      remarkPlugins: [validateImports([...supported])],
+      remarkPlugins: [remarkGfm, validateImports([...supported])],
       jsxImportSource: 'react',
       filepath: artifactPath ?? 'document.doc.mdx',
     })

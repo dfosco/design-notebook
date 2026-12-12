@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { build as viteBuild } from 'vite'
 import react from '@vitejs/plugin-react'
+import remarkGfm from 'remark-gfm'
 import { notebookShellStylesPlugins } from '../runtime/shell-styles.js'
 import { compileDocument } from '../docs/index.js'
 import { discoverNotebook, resolveNotebookPath, NOTEBOOK_INFRASTRUCTURE_DIRECTORIES } from '../artifacts/discovery.js'
@@ -384,7 +385,7 @@ async function compilePublishedDocument(root, source, artifact, artifacts, baseP
   }
   let compiledSource
   try {
-    const compiled = await compile(validation.body, { development: false, outputFormat: 'program', remarkPlugins: [plugin], jsxImportSource: 'react', filepath: artifact.path ?? 'document.doc.mdx' })
+    const compiled = await compile(validation.body, { development: false, outputFormat: 'program', remarkPlugins: [remarkGfm, plugin], jsxImportSource: 'react', filepath: artifact.path ?? 'document.doc.mdx' })
     compiledSource = String(compiled)
   } catch (error) {
     diagnostics.push(diagnostic('INVALID_DOCUMENT_MDX', `Could not compile static document resources: ${error.message}`, artifact, { severity: 'error', input: artifact.payloadPath }))

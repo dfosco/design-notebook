@@ -101,3 +101,19 @@ test('malformed references containers return frontmatter diagnostics without abo
     assert.ok(result.diagnostics.some(item => item.code === 'INVALID_DOCUMENT_FRONTMATTER' && item.field === 'references'), references)
   }
 })
+
+
+test('renders GFM task lists as native disabled checkboxes in local and static Docs', async () => {
+  const source = '---\nformatVersion: 1\nid: tasks\ntitle: Tasks\n---\n\n- [ ] To do\n- [x] Complete\n\n| A | B |\n| - | - |\n| a | b |\n';
+  for (const mode of ['local', 'static']) {
+    const result = await compileDocument(source, { mode });
+    assert.equal(result.available, true);
+    assert.match(result.compiledSource, /contains-task-list/);
+    assert.match(result.compiledSource, /task-list-item/);
+    assert.match(result.compiledSource, /type: "checkbox"/);
+    assert.match(result.compiledSource, /checked: true/);
+    assert.match(result.compiledSource, /checked: false/);
+    assert.match(result.compiledSource, /disabled: true/);
+    assert.match(result.compiledSource, /table/);
+  }
+});

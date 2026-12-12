@@ -62,3 +62,8 @@
   color: #78350f;
   overflow-wrap: anywhere;
 }
+
+/* GitHub Flavored Markdown task lists are source-owned, read-only in a viewer. */
+.doc-renderer ul.contains-task-list { padding-inline-start: 1.5em; }
+.doc-renderer li.task-list-item { list-style-type: none; }
+.doc-renderer .task-list-item input[type="checkbox"] { appearance: auto; inline-size: 1em; block-size: 1em; margin: 0 .45em 0 -1.4em; vertical-align: -.1em; accent-color: currentColor; opacity: 1; cursor: default; }
