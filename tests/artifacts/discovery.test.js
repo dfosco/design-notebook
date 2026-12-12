@@ -276,11 +276,12 @@ test('returns full descriptors and view/state data through tree and flat results
 
 test('preserves canvas event extensions in the returned descriptor', t => {
   const root = notebook(t)
-  const header = { event: 'canvas_created', canvasId: 'canvas-id', formatVersion: 1, customExtension: { retained: true } }
+  const header = { event: 'canvas_created', canvasId: 'canvas-id', formatVersion: 1, title: 'Human-readable review', customExtension: { retained: true } }
   write(root, 'Canvas.canvas/Canvas.canvas.jsonl', `${JSON.stringify(header)}\n`)
 
   const artifact = discoverNotebook(root).artifacts[0]
   assert.equal(artifact.id, 'canvas-id')
+  assert.equal(artifact.title, 'Human-readable review')
   assert.deepEqual(artifact.descriptor, header)
 })
 

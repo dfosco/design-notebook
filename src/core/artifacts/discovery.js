@@ -188,7 +188,7 @@ function readCanvasIdentity(absolutePath, relativePath, fallbackTitle, diagnosti
     rawDescriptor: header,
     formatVersion: replay.formatVersion,
     id: replay.canvasId,
-    title: fallbackTitle,
+    title: typeof replay.state?.title === 'string' && replay.state.title.trim() ? replay.state.title.trim() : typeof header.title === 'string' && header.title.trim() ? header.title.trim() : fallbackTitle,
     canvasStatus: replay.status,
   }
 }
