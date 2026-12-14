@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "status": "prepared-unpinned",
+  "status": "superseded",
   "expectedVersion": "0.10.0-first-look",
   "frozenBy": null,
   "frozenAt": null,
@@ -24,5 +24,6 @@
     "skills",
     "src"
   ],
-  "note": "Draft contract shape only; carries no hashes and makes no release claim. Qualification refuses any manifest that is not status \"frozen\" with frozenBy/frozenAt/sourceIdentity, the exact six-file candidateHashes, and a packedSourceSha256 matching the listed notebook-relative input roots. The runtime/package owner must fill and set status \"frozen\" only after local integration proof passes and the exact candidate is hash-stable. Historical pins remain in tests/release/historical-candidate-pins.json."
+  "note": "Draft contract shape only; carries no hashes and makes no release claim. Qualification refuses any manifest that is not status \"frozen\" with frozenBy/frozenAt/sourceIdentity, the exact six-file candidateHashes, and a packedSourceSha256 matching the listed notebook-relative input roots. The runtime/package owner must fill and set status \"frozen\" only after local integration proof passes and the exact candidate is hash-stable. Historical pins remain in tests/release/historical-candidate-pins.json.",
+  "supersededBy": "Hyperbase portable runtime sync on 2026-12-14; must re-freeze and re-qualify new candidate"
 }

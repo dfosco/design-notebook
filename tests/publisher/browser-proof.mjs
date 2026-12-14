@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { replayCanvas } from '../../src/canvas-format/index.js'
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../..')
-const sourceNotebook = path.join(repositoryRoot, 'examples/first-look/notebook')
+const sourceNotebook = path.join(repositoryRoot, 'tests/fixtures/first-look/notebook')
 const cliPath = path.join(repositoryRoot, 'bin/design-notebook.js')
 const browserModule = process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(path.resolve(process.env.PLAYWRIGHT_MODULE)).href

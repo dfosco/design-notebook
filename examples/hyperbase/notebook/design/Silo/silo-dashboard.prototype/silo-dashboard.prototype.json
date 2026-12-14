@@ -1,0 +1,44 @@
+{
+  "formatVersion": 1,
+  "id": "silo-dashboard",
+  "title": "Silo",
+  "description": "Cloud capacity and project management for platform teams",
+  "author": [
+    "dfosco"
+  ],
+  "runtime": {
+    "id": "@dfosco/statefully",
+    "version": "0.2.1"
+  },
+  "entry": "src/index.html",
+  "theme": {
+    "default": "dark"
+  },
+  "views": [
+    {
+      "id": "default",
+      "title": "Utilization",
+      "path": "/"
+    },
+    {
+      "id": "projects",
+      "title": "Projects",
+      "path": "/projects"
+    },
+    {
+      "id": "capacity-review",
+      "title": "Capacity alert",
+      "path": "/capacity-review"
+    },
+    {
+      "id": "empty",
+      "title": "No telemetry",
+      "path": "/empty"
+    },
+    {
+      "id": "chart",
+      "title": "CPU chart component",
+      "path": "/chart"
+    }
+  ]
+}

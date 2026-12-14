@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "title": "Capacity review",
+    "author": "Hypercanvas Publish"
+  },
+  "workspace": {
+    "name": "capacity-review",
+    "silo": "Acropolis"
+  },
+  "user": {
+    "name": "Idris Okafor",
+    "username": "idris"
+  },
+  "nav": {
+    "sections": [
+      {
+        "title": "CAPACITY REVIEW",
+        "items": [
+          {
+            "label": "Projects",
+            "icon": "file",
+            "view": "projects",
+            "create": "project"
+          },
+          {
+            "label": "Images",
+            "icon": "image"
+          },
+          {
+            "label": "Utilization",
+            "icon": "zap",
+            "view": "utilization"
+          },
+          {
+            "label": "Silo Access",
+            "icon": "key"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "cpu": {
+      "label": "CPU",
+      "percent": 95,
+      "provisioned": 38,
+      "quota": 40,
+      "unit": "vCPUs"
+    },
+    "memory": {
+      "label": "Memory",
+      "percent": 90,
+      "provisioned": 360,
+      "quota": 400,
+      "unit": "GiB"
+    },
+    "storage": {
+      "label": "Storage",
+      "percent": 75,
+      "provisioned": 6,
+      "quota": 8,
+      "unit": "TiB"
+    }
+  },
+  "timeRange": {
+    "label": "Last hour",
+    "from": "16/05/2026, 22:42",
+    "to": "16/05/2026, 23:42"
+  }
+}

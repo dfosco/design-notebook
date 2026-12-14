@@ -1,0 +1,20 @@
+[
+  {
+    "id": "api",
+    "name": "API gateway",
+    "description": "Production request routing and rate limiting",
+    "created": "2026-03-12T10:30:00Z"
+  },
+  {
+    "id": "workers",
+    "name": "Background workers",
+    "description": "Asynchronous processing and scheduled jobs",
+    "created": "2026-04-08T14:15:00Z"
+  },
+  {
+    "id": "analytics",
+    "name": "Analytics",
+    "description": "Usage ingestion, aggregation and reporting",
+    "created": "2026-05-04T09:00:00Z"
+  }
+]

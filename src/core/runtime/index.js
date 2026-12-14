@@ -3,6 +3,8 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { gzip } from 'node:zlib'
 import { createServer as createViteServer, build as viteBuild } from 'vite'
 import react from '@vitejs/plugin-react'
 import statefully from '@dfosco/statefully/vite'
@@ -12,22 +14,29 @@ import { compileDocument } from '../docs/index.js'
 import { replayCanvas } from '../../canvas-format/index.js'
 import { prototypeRouteParts, resolveNotebookArtifact, resolveNotebookAsset } from './resolver.js'
 import { diagnoseArtifactRoutes, normalizeRouteBase, parseArtifactPath } from './notebook-routes.js'
+import { notebookStartPageId, notebookThemeVariables, projectSidebarEntries, sidebarConfigPaths } from './sidebar.js'
+import { compactGraph } from './graph.js'
+import { storyModules, storyModulesPlugin } from './story-modules.js'
 
 const PROTOTYPE_PREFIX = '/__notebook/prototypes/'
 const STATIC_PROTOTYPE_PREFIX = 'prototypes/'
 const REFRESH_EVENT = 'design-notebook:refresh'
 const BUILD_OUTPUT_MANIFEST = '.design-notebook-output.json'
+const gzipPayload = promisify(gzip)
+const mountTag = mount => ({ tag: 'meta', attrs: { name: 'design-notebook-prototype-base', content: mount }, injectTo: 'head' })
 const PACKAGE_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const SHELL_ENTRY = fileURLToPath(new URL('./shell-entry.js', import.meta.url))
 const HOST_OPTIMIZE_DEPS = [
-  'react', 'react-dom/client', 'react-markdown',
+  'react', 'react-dom/client', 'react-markdown', 'remark-gfm',
+  '@primer/react', 'react-router-dom',
   '@base-ui/react/button', '@base-ui/react/dialog', '@base-ui/react/input',
+  '@base-ui/react/menu',
   '@base-ui/react/merge-props', '@base-ui/react/separator', '@base-ui/react/tooltip',
   '@base-ui/react/use-render',
   'class-variance-authority', 'clsx', 'lucide-react', 'tailwind-merge',
   // Base UI imports these CJS shim subpaths from its ESM store hooks. Include
   // them explicitly because the package entrypoints live outside notebook root
-  // and dependency discovery is intentionally disabled for notebook content.
+  // and are not necessarily reached by the notebook entry scan.
   'use-sync-external-store/shim', 'use-sync-external-store/shim/with-selector',
 ]
 // The dependency optimizer resolves `optimizeDeps.include` entries through
@@ -75,7 +84,7 @@ const hostDependencyPlugin = {
   },
 }
 
-export { createPrototypeRouteBinding, prototypeRouteBasePath } from './route.js'
+export { createPrototypeRouteBinding, currentPrototypeRouteBase, prototypeRouteBasePath } from './route.js'
 
 function normalizeBase(base) {
   return normalizeRouteBase(base)
@@ -93,7 +102,7 @@ function stateRoots(graph) {
   return graph.artifacts
     .filter(artifact => artifact.available && artifact.kind === 'prototype' && artifact.runtime?.id === '@dfosco/statefully')
     .map(artifact => ({
-      path: path.resolve(graph.root, artifact.folderPath, 'state'),
+      path: path.resolve(graph.root, artifact.folderPath),
       identityRoot: artifact.id,
       scope: artifact.id,
       identityProfile: 'standalone',
@@ -275,9 +284,9 @@ function validateOutputRoot(notebookRoot, outputRoot) {
   if (isWithin(canonicalOutputRoot, notebookRoot)) throw new Error('Build output cannot be an ancestor of the notebook root.')
   if (isWithin(notebookRoot, canonicalOutputRoot)) {
     const relative = path.relative(notebookRoot, canonicalOutputRoot)
-    const topLevel = relative.split(path.sep)[0]
-    if (!NOTEBOOK_INFRASTRUCTURE_DIRECTORIES.has(topLevel)) {
-      throw new Error(`Build output inside the notebook must use an infrastructure output directory (dist, build, or out); received: ${relative}`)
+    const [topLevel, child] = relative.split(path.sep)
+    if (!NOTEBOOK_INFRASTRUCTURE_DIRECTORIES.has(topLevel) || (topLevel === 'backstage' && child !== 'dist')) {
+      throw new Error(`Build output inside the notebook must use an infrastructure output directory (dist, build, out, or backstage/dist); received: ${relative}`)
     }
   }
 }
@@ -517,7 +526,7 @@ function createDocumentModulesPlugin(runtime) {
   }
 }
 
-function createRoutesPlugin(runtime, normalizedBase) {
+function createRoutesPlugin(runtime, normalizedBase, configRoot) {
   const canvasWriteTails = new Map()
   async function withCanvasWriteLock(canvasId, action) {
     const previous = canvasWriteTails.get(canvasId) ?? Promise.resolve()
@@ -600,7 +609,23 @@ function createRoutesPlugin(runtime, normalizedBase) {
         if (pathname === '/__notebook/graph' && req.method === 'GET') {
           const snapshot = runtime.getSnapshot()
           const routeDiagnostics = diagnoseArtifactRoutes(snapshot.artifacts, { base: normalizedBase })
-          response(res, 200, { ...snapshot, diagnostics: [...snapshot.diagnostics, ...routeDiagnostics], routeDiagnostics, routeBase: normalizedBase })
+          try {
+            const sidebarEntries = projectSidebarEntries(snapshot.entries, configRoot)
+            const graph = { ...snapshot, sidebarEntries, startPageId: notebookStartPageId(configRoot), themeVariables: notebookThemeVariables(configRoot), diagnostics: [...snapshot.diagnostics, ...routeDiagnostics], routeDiagnostics, routeBase: normalizedBase }
+            const compact = new URLSearchParams(req.url.split('?')[1]).get('format') === 'compact'
+            const payload = JSON.stringify(compact ? compactGraph(graph) : graph)
+            const encoding = String(req.headers['accept-encoding'] ?? '').split(',').map(entry => entry.trim().split(/\s*;\s*/))
+            const preference = encoding.find(([name]) => name.toLowerCase() === 'gzip') ?? encoding.find(([name]) => name === '*')
+            const quality = preference?.slice(1).find(parameter => /^q=/i.test(parameter))
+            const compressed = preference && (!quality || Number(quality.slice(2)) > 0)
+            response(res, 200, compressed ? await gzipPayload(payload) : Buffer.from(payload), 'application/json; charset=utf-8', {
+              vary: 'Accept-Encoding',
+              ...(compressed ? { 'content-encoding': 'gzip' } : {}),
+            })
+          } catch (error) {
+            server.config.logger.error(`[Design Notebook] Unable to read sidebar config: ${error.message}`)
+            response(res, 500, { error: 'Unable to read sidebar config.' })
+          }
           return
         }
         const geometryMatch = pathname.match(/^\/__notebook\/artifacts\/([^/]+)\/geometry$/)
@@ -695,6 +720,7 @@ function createRoutesPlugin(runtime, normalizedBase) {
           })
           let html = await server.transformIndexHtml(req.url, sourceHtml, entry)
           html = html.replaceAll(`${PROTOTYPE_PREFIX}${encoded}/`, sourcePrefix)
+          html = html.replace(/<\/head>/i, `<meta name="design-notebook-prototype-base" content="${PROTOTYPE_PREFIX}${encodeId(id)}"></head>`)
           response(res, 200, html, 'text/html; charset=utf-8')
         } catch (error) {
           response(res, 500, { error: 'Unable to transform prototype entry.', message: error.message })
@@ -705,15 +731,18 @@ function createRoutesPlugin(runtime, normalizedBase) {
 }
 
 /** Create the single read-only dev runtime for a notebook folder. */
-export async function createNotebookRuntime({ root, base = '/', host = '127.0.0.1', port = 0 } = {}) {
+export async function createNotebookRuntime({ root, configRoot = root, base = '/', host = '127.0.0.1', port = 0 } = {}) {
   if (typeof root !== 'string' || !root) throw new TypeError('root is required.')
   const notebookRoot = fs.realpathSync.native(path.resolve(root))
+  const sidebarRoot = fs.realpathSync.native(path.resolve(configRoot))
+  const sidebarConfigs = new Set(sidebarConfigPaths(sidebarRoot))
   const normalizedBase = normalizeBase(base)
   let graph = discoverNotebook(notebookRoot)
   const runtime = { root: notebookRoot, getSnapshot: () => graph }
   let publicAddress = null
   const resolver = makeResolver(() => graph, () => publicAddress, normalizedBase)
   const statePlugin = statefully({ roots: stateRoots(graph), mode: 'development' })
+  const stories = storyModules(notebookRoot)
   let server
   let watcher
   let watcherReady
@@ -742,12 +771,15 @@ export async function createNotebookRuntime({ root, base = '/', host = '127.0.0.
       const onChange = file => {
         const changed = canonicalExistingPath(file)
         const relative = path.relative(notebookRoot, changed)
-        if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return
+        if (!sidebarConfigs.has(path.resolve(file))
+          && (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)
+            || relative.split(path.sep).some(segment => NOTEBOOK_INFRASTRUCTURE_DIRECTORIES.has(segment)))) return
         clearTimeout(debounce)
-        debounce = setTimeout(() => refresh(file), 35)
+        debounce = setTimeout(() => refresh(sidebarConfigs.has(path.resolve(file)) ? undefined : file), 35)
       }
       const onAll = (_event, file) => onChange(file)
       watcher.add(notebookRoot)
+      watcher.add([...sidebarConfigs])
       watcher.on('all', onAll)
       viteServer.httpServer?.once('close', () => {
         clearTimeout(debounce)
@@ -760,21 +792,28 @@ export async function createNotebookRuntime({ root, base = '/', host = '127.0.0.
     root: notebookRoot,
     configFile: false,
     appType: 'custom',
-    server: { host, port, strictPort: false, fs: { allow: [notebookRoot, PACKAGE_ROOT] } },
+    // Vite serves Primer's imported CSS from its dist folder, even when npm
+    // hoists the dependency outside both the content and runtime roots.
+    server: { host, port, strictPort: false, fs: { allow: [notebookRoot, PACKAGE_ROOT, path.dirname(require.resolve('@primer/react'))] } },
     plugins: [
       hostDependencyPlugin,
       ...notebookShellStylesPlugins(),
       createDocumentModulesPlugin(runtime),
+      storyModulesPlugin(() => storyModules(notebookRoot)),
       statePlugin,
       react(),
       vitePlugin,
-      createRoutesPlugin(runtime, normalizedBase),
+      createRoutesPlugin(runtime, normalizedBase, sidebarRoot),
     ],
     resolve: { alias: hostAliases, dedupe: ['react', 'react-dom'] },
     // The notebook entry is outside the package. Resolve this transitive
     // CommonJS-bearing dependency from the package installation explicitly so
     // Vite prebundles it regardless of the notebook's location.
-    optimizeDeps: { noDiscovery: true, entries: [], include: HOST_OPTIMIZE_DEPS },
+    optimizeDeps: {
+      entries: graph.artifacts.filter(artifact => artifact.kind === 'prototype' && artifact.available && artifact.entry)
+        .map(artifact => path.posix.join(artifact.folderPath, artifact.entry)).concat(stories.map(story => story.file)),
+      include: HOST_OPTIMIZE_DEPS,
+    },
   })
 
   return {
@@ -828,7 +867,10 @@ export async function buildNotebook({ root, outDir = 'dist', base = '/' } = {}) 
         root: notebookRoot,
         configFile: false,
         base: prefix,
-        plugins: [hostDependencyPlugin, statePlugin, react()],
+        plugins: [hostDependencyPlugin, statePlugin, react(), {
+          name: 'design-notebook-prototype-mount',
+          transformIndexHtml: () => [mountTag(prefix.replace(/\/$/, ''))],
+        }],
         resolve: { alias: hostAliases, dedupe: ['react', 'react-dom'] },
         build: {
           outDir: target,

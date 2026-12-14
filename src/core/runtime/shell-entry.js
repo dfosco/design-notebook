@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { NotebookShell } from 'design-notebook/shell'
 import { resolveNotebookArtifact, resolveNotebookAsset } from './resolver.js'
+import { expandGraph } from './graph.js'
+import stories from 'virtual:design-notebook-stories'
 
 const root = document.getElementById('design-notebook-root')
 const reactRoot = root ? createRoot(root) : null
@@ -21,12 +23,12 @@ function RuntimeShell() {
     const generation = ++refreshGeneration.current
     try {
       const [response, stylesheet] = await Promise.all([
-        fetch('/__notebook/graph', { cache: 'no-store' }),
+        fetch('/__notebook/graph?format=compact', { cache: 'no-store' }),
         fetch('/__notebook/notebook.css', { method: 'HEAD', cache: 'no-store' }),
       ])
       if (!response.ok) throw new Error(`Unable to read notebook graph (${response.status}).`)
       if (![200, 204].includes(stylesheet.status)) throw new Error(`Unable to read notebook.css (${stylesheet.status}).`)
-      const next = await response.json()
+      const next = expandGraph(await response.json())
       if (generation !== refreshGeneration.current) return
       setGraph(next)
       setError(null)
@@ -50,6 +52,7 @@ function RuntimeShell() {
   const resolveArtifact = useCallback((reference, options = {}) => resolveNotebookArtifact(graph, reference, {
     ...options,
     mode: 'local',
+    base: graph?.routeBase,
     origin: globalThis.location?.origin ?? '',
   }), [graph])
   const resolveAsset = useCallback((reference, options = {}) => resolveNotebookAsset(graph, reference, {
@@ -93,6 +96,8 @@ function RuntimeShell() {
 
   return React.createElement(NotebookShell, {
     graph,
+    stories,
+    sidebarEntries: graph?.sidebarEntries,
     error,
     mode: 'local',
     baseUrl,

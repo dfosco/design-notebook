@@ -1,0 +1,80 @@
+{
+  "formatVersion": 1,
+  "id": "loopline-signup",
+  "title": "Loopline Signup",
+  "meta": {
+    "knobs": [
+      {
+        "id": "showSocial",
+        "type": "boolean",
+        "label": "Show social login",
+        "description": "Toggle the social login buttons.",
+        "default": true
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "label": "Branding headline",
+        "description": "Change the headline in the branding panel.",
+        "default": "Close the feedback loop."
+      },
+      {
+        "id": "accentHue",
+        "type": "slider",
+        "label": "Accent hue",
+        "description": "Change the branding hue in degrees.",
+        "min": 0,
+        "max": 360,
+        "step": 1,
+        "default": 239
+      }
+    ]
+  },
+  "runtime": {
+    "id": "@dfosco/statefully",
+    "version": "0.2.1"
+  },
+  "entry": "src/index.html",
+  "views": [
+    {
+      "id": "default",
+      "title": "Empty form (default route)",
+      "path": "/"
+    },
+    {
+      "id": "empty",
+      "title": "Empty form",
+      "path": "/empty"
+    },
+    {
+      "id": "prefilled",
+      "title": "Prefilled",
+      "path": "/prefilled"
+    },
+    {
+      "id": "submitting",
+      "title": "Submitting",
+      "path": "/submitting"
+    },
+    {
+      "id": "success",
+      "title": "Success",
+      "path": "/success"
+    },
+    {
+      "id": "invalid",
+      "title": "Validation error",
+      "path": "/invalid"
+    },
+    {
+      "id": "campaign",
+      "title": "Campaign experiment",
+      "path": "/campaign"
+    },
+    {
+      "id": "form",
+      "title": "Signup form component",
+      "path": "/form"
+    }
+  ]
+}

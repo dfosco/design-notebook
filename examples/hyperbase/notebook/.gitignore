@@ -1,0 +1,7 @@
+/node_modules/
+/backstage/dist/
+/backstage/.agents/
+/.hypercanvas/
+/.storyboard/
+.DS_Store
+/backstage/browser-evidence/

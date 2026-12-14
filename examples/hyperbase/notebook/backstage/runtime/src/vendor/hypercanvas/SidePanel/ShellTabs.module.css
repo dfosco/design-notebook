@@ -1,0 +1,53 @@
+.root { display: flex; flex-direction: column; min-width: 0; }
+.header { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.titlebarFree { width: 100%; padding-inline: 12px 8px; gap: 6px; background: var(--ds-color-sidebar); border-bottom: 1px solid var(--ds-color-border); }
+.heading { flex: 0 0 auto; min-width: 0; max-width: min(12rem, 40%); margin: 0; overflow: hidden; color: var(--ds-color-foreground); font-family: var(--ds-font-sans, ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; text-overflow: ellipsis; white-space: nowrap; }
+.list { display: flex; flex: 1 1 auto; min-width: 0; gap: 2px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; -ms-overflow-style: none; }
+.list::-webkit-scrollbar { display: none; }
+.listViewport { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
+.titlebarFreeViewport { align-self: stretch; align-items: center; overflow: hidden; font-size: 0.875rem; }
+.titlebarFreeList { gap: 4px; padding-inline: 0 12px; }
+/* These caps belong to the stationary viewport, not its scrolling content.
+ * The leading cap only exists once the list has scrolled under the title (ShellTabs sets
+ * data-leading-overflow from onScroll), so the first tab sits right after the title at rest. */
+.titlebarFreeViewport::before,
+.titlebarFreeViewport::after { content: ''; position: absolute; z-index: 2; inset-block: 0; width: 12px; pointer-events: none; }
+.titlebarFreeViewport::before { inset-inline-start: 0; width: calc(2ch + 12px); background: linear-gradient(to right, var(--ds-color-sidebar) 2ch, transparent); opacity: 0; }
+.titlebarFreeViewport[data-leading-overflow]::before { opacity: 1; }
+.titlebarFreeViewport::after { inset-inline-end: 0; background: linear-gradient(to left, var(--ds-color-sidebar), transparent); }
+.titlebarFree .heading { position: relative; z-index: 3; align-self: stretch; align-content: center; background: var(--ds-color-sidebar); }
+:global([dir='rtl']) .titlebarFreeViewport::before { background: linear-gradient(to left, var(--ds-color-sidebar) 2ch, transparent); }
+:global([dir='rtl']) .titlebarFreeViewport::after { background: linear-gradient(to right, var(--ds-color-sidebar), transparent); }
+.tabItem { --shell-tab-surface: transparent; position: relative; display: flex; flex: 0 0 auto; min-width: 0; max-width: min(15rem, 68vw); border-radius: 8px; color: var(--ds-color-foreground-muted); background: var(--shell-tab-surface); white-space: nowrap; }
+.titlebarFree .tabItem { max-width: min(16rem, 44vw); }
+/* The neutral-muted token has alpha. Use the opaque semantic hover surface so
+ * the close overlay and its shadow cannot reveal the label underneath. */
+.tabItem:hover, .tabItem:has(:focus-visible) { --shell-tab-surface: var(--ds-color-hover); color: var(--ds-color-foreground); }
+.tabItem[data-selected] { --shell-tab-surface: var(--ds-color-background-accent-muted); color: var(--ds-color-foreground); }
+/* A tab is one line: its label and status dot share a row and never wrap. */
+.tab { display: flex; align-items: center; min-width: 0; max-width: 100%; overflow: hidden; border-radius: inherit; background: transparent; color: inherit; text-align: start; white-space: nowrap; }
+.titlebarFreeTab { min-height: 32px; padding-inline: 10px; }
+.tab:hover, .tab[data-selected] { background: transparent; color: inherit; }
+/* The tab list scrolls, so a focus ring drawn outside a tab is clipped at its sides. Draw the ring inside the tab instead. */
+.tabItem .tab:focus-visible { box-shadow: inset 0 0 0 2px var(--ds-color-ring); }
+.tabItem .close:focus-visible { box-shadow: -6px 0 6px var(--shell-tab-surface), inset 0 0 0 2px var(--ds-color-ring); }
+.label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.close { position: absolute; z-index: 1; inset-block-start: 50%; inset-inline-end: 1px; display: grid; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: var(--shell-tab-surface); box-shadow: -6px 0 6px var(--shell-tab-surface); color: inherit; opacity: 0; pointer-events: none; transform: translateY(-50%); transition: opacity 120ms ease, background-color 120ms ease; }
+.close::before { position: absolute; z-index: -1; inset-block: -1px; inset-inline-start: -16px; width: 18px; content: ''; background: linear-gradient(90deg, transparent, var(--shell-tab-surface) 90%); pointer-events: none; }
+.tabItem:hover .close, .tabItem:has(:focus-visible) .close { opacity: 1; pointer-events: auto; }
+.close:hover, .close:focus-visible { background: var(--shell-tab-surface); color: var(--ds-color-foreground); }
+.editing .tab, .editing .close { visibility: hidden; }
+.actions { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; margin-inline-start: auto; }
+.addTrigger { flex: 0 0 28px; width: 28px; height: 28px; }
+.addMenu { min-width: 10rem; max-width: min(18rem, calc(100vw - 2rem)); }
+.renameInput { position: absolute; z-index: 2; box-sizing: border-box; min-width: 0; max-width: calc(100% - 8px); padding-inline: 8px; border: 1px solid var(--ds-color-border); border-radius: 8px; outline: 2px solid var(--ds-color-ring); background: var(--ds-color-field); color: var(--ds-color-foreground); font: inherit; }
+:global([dir='rtl']) .close { box-shadow: 6px 0 6px var(--shell-tab-surface); }
+:global([dir='rtl']) .close::before { background: linear-gradient(270deg, transparent, var(--shell-tab-surface) 90%); }
+/* Titled variant: one lavender titlebar. The title keeps a floor, tabs scroll, and the selected pill stays legible on the bar. */
+.titlebarFree .tabItem:not([data-selected]) { color: var(--ds-color-foreground-muted); }
+.titlebarFree .tabItem[data-selected] { --shell-tab-surface: var(--ds-color-field); box-shadow: inset 0 0 0 1px var(--ds-color-border); color: var(--ds-color-foreground); }
+@media (prefers-reduced-motion: reduce) {
+  .close { transition: none; }
+}
+/* Publication status dot on a provider tab. Colour is never the only signal: the tab describes the label. */
+/* Status dots render from core/ui/StatusDot. */

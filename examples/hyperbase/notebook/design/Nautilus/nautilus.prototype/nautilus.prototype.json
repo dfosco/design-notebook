@@ -1,0 +1,43 @@
+{
+  "formatVersion": 1,
+  "id": "nautilus",
+  "title": "Nautilus",
+  "description": "A consumer app for discovering and saving coastal escapes",
+  "runtime": {
+    "id": "@dfosco/statefully",
+    "version": "0.2.1"
+  },
+  "entry": "src/index.html",
+  "views": [
+    {
+      "id": "default",
+      "title": "Discover",
+      "path": "/"
+    },
+    {
+      "id": "detail",
+      "title": "Destination detail",
+      "path": "/detail"
+    },
+    {
+      "id": "empty",
+      "title": "Empty collection",
+      "path": "/empty"
+    },
+    {
+      "id": "confirmation",
+      "title": "Trip planned",
+      "path": "/confirmation"
+    },
+    {
+      "id": "card",
+      "title": "Destination card component",
+      "path": "/card"
+    },
+    {
+      "id": "saved",
+      "title": "Saved collection",
+      "path": "/saved"
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+```json canvas
+{
+  "version": 1,
+  "canvasId": "silo-design-review",
+  "scope": "authoring",
+  "state": {
+    "canvasId": "silo-design-review",
+    "title": "Design review",
+    "grid": true,
+    "gridSize": 24,
+    "widgets": [
+      {
+        "id": "silo-brief",
+        "type": "markdown",
+        "position": {
+          "x": 48,
+          "y": 48
+        },
+        "props": {
+          "width": 1260,
+          "height": 174,
+          "content": "# Silo / Design review\n\n**Core product design** · Concept / synthetic data\n\nHelp platform teams identify capacity pressure and decide what to do next without leaving the dashboard.\n\nCompare the six views below. Review the issue candidates on the right."
+        }
+      },
+      {
+        "id": "silo-desktop-label",
+        "type": "markdown",
+        "position": {
+          "x": 48,
+          "y": 232
+        },
+        "props": {
+          "width": 1040,
+          "height": 52,
+          "content": "### 01 · Desktop / light"
+        }
+      },
+      {
+        "id": "silo-desktop",
+        "type": "prototype",
+        "position": {
+          "x": 48,
+          "y": 290
+        },
+        "props": {
+          "width": 1040,
+          "height": 740,
+          "artifactId": "silo-dashboard",
+          "viewId": "default",
+          "label": "01 · Desktop / light",
+          "frameThemeOverride": "light"
+        }
+      },
+      {
+        "id": "silo-mobile-label",
+        "type": "markdown",
+        "position": {
+          "x": 1136,
+          "y": 232
+        },
+        "props": {
+          "width": 390,
+          "height": 52,
+          "content": "### 02 · Mobile / light"
+        }
+      },
+      {
+        "id": "silo-mobile",
+        "type": "prototype",
+        "position": {
+          "x": 1136,
+          "y": 290
+        },
+        "props": {
+          "width": 390,
+          "height": 780,
+          "artifactId": "silo-dashboard",
+          "viewId": "default",
+          "label": "02 · Mobile / light",
+          "frameThemeOverride": "light"
+        }
+      },
+      {
+        "id": "silo-alternate-label",
+        "type": "markdown",
+        "position": {
+          "x": 48,
+          "y": 1932
+        },
+        "props": {
+          "width": 1040,
+          "height": 52,
+          "content": "### 05 · Capacity alert / desktop"
+        }
+      },
+      {
+        "id": "silo-alternate",
+        "type": "prototype",
+        "position": {
+          "x": 48,
+          "y": 1990
+        },
+        "props": {
+          "width": 1040,
+          "height": 740,
+          "artifactId": "silo-dashboard",
+          "viewId": "capacity-review",
+          "label": "05 · Capacity alert / desktop"
+        }
+      },
+      {
+        "id": "silo-fourth-label",
+        "type": "markdown",
+        "position": {
+          "x": 1136,
+          "y": 1932
+        },
+        "props": {
+          "width": 390,
+          "height": 52,
+          "content": "### 06 · Projects / mobile"
+        }
+      },
+      {
+        "id": "silo-fourth",
+        "type": "prototype",
+        "position": {
+          "x": 1136,
+          "y": 1990
+        },
+        "props": {
+          "width": 390,
+          "height": 780,
+          "artifactId": "silo-dashboard",
+          "viewId": "projects",
+          "label": "06 · Projects / mobile",
+          "frameThemeOverride": "dark"
+        }
+      },
+      {
+        "id": "silo-planning",
+        "type": "markdown",
+        "position": {
+          "x": 1574,
+          "y": 48
+        },
+        "props": {
+          "width": 460,
+          "height": 180,
+          "content": "## Planning / issue candidates\n\nReview the proposed acceptance criteria. These are draft issues, not approved backlog items."
+        }
+      },
+      {
+        "id": "silo-task-0",
+        "type": "markdown",
+        "position": {
+          "x": 1574,
+          "y": 260
+        },
+        "props": {
+          "width": 460,
+          "height": 216,
+          "content": "### SILO-01 · Date and project filters\n\n**Acceptance**\n\n- [ ] Changing a date or project updates every KPI and chart from the same object. An invalid or empty range has a clear recovery action.\n\n**Status:** Proposed"
+        }
+      },
+      {
+        "id": "silo-task-1",
+        "type": "markdown",
+        "position": {
+          "x": 1574,
+          "y": 508
+        },
+        "props": {
+          "width": 460,
+          "height": 216,
+          "content": "### SILO-02 · Capacity attention\n\n**Acceptance**\n\n- [ ] Show a warning when a resource exceeds 85% of workspace quota. Include the resource and next action.\n\n**Status:** Proposed"
+        }
+      },
+      {
+        "id": "silo-task-2",
+        "type": "markdown",
+        "position": {
+          "x": 1574,
+          "y": 756
+        },
+        "props": {
+          "width": 460,
+          "height": 216,
+          "content": "### SILO-03 · Responsive navigation\n\n**Acceptance**\n\n- [ ] At 390px, navigation, controls and charts are reachable without page-level horizontal scroll.\n\n**Status:** Proposed"
+        }
+      },
+      {
+        "id": "silo-risk",
+        "type": "markdown",
+        "position": {
+          "x": 1574,
+          "y": 1030
+        },
+        "props": {
+          "width": 460,
+          "height": 210,
+          "content": "## Assumptions and questions\n\nIf operators see quota, peak and average together, they can distinguish a temporary spike from persistent pressure.\n\nNo production data, telemetry, or research results are claimed. Validate with representative users."
+        }
+      },
+      {
+        "id": "silo-desktop-dark-label",
+        "type": "markdown",
+        "position": {
+          "x": 48,
+          "y": 1082
+        },
+        "props": {
+          "width": 1040,
+          "height": 52,
+          "content": "### 03 · Desktop / dark"
+        }
+      },
+      {
+        "id": "silo-desktop-dark",
+        "type": "prototype",
+        "position": {
+          "x": 48,
+          "y": 1140
+        },
+        "props": {
+          "width": 1040,
+          "height": 740,
+          "artifactId": "silo-dashboard",
+          "viewId": "default",
+          "label": "03 · Desktop / dark",
+          "frameThemeOverride": "dark"
+        }
+      },
+      {
+        "id": "silo-mobile-dark-label",
+        "type": "markdown",
+        "position": {
+          "x": 1136,
+          "y": 1082
+        },
+        "props": {
+          "width": 390,
+          "height": 52,
+          "content": "### 04 · Mobile / dark"
+        }
+      },
+      {
+        "id": "silo-mobile-dark",
+        "type": "prototype",
+        "position": {
+          "x": 1136,
+          "y": 1140
+        },
+        "props": {
+          "width": 390,
+          "height": 780,
+          "artifactId": "silo-dashboard",
+          "viewId": "default",
+          "label": "04 · Mobile / dark",
+          "frameThemeOverride": "dark"
+        }
+      },
+      {
+        "id": "silo-component-label",
+        "type": "markdown",
+        "position": {
+          "x": 1574,
+          "y": 1300
+        },
+        "props": {
+          "width": 460,
+          "height": 52,
+          "content": "### 07 · Reusable chart detail"
+        }
+      },
+      {
+        "id": "silo-component",
+        "type": "prototype",
+        "position": {
+          "x": 1574,
+          "y": 1358
+        },
+        "props": {
+          "width": 460,
+          "height": 440,
+          "artifactId": "silo-dashboard",
+          "viewId": "chart",
+          "label": "07 · Reusable chart detail",
+          "frameThemeOverride": "light"
+        }
+      }
+    ],
+    "sources": [],
+    "connectors": []
+  }
+}
+```

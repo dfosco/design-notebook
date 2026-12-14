@@ -1,0 +1,15 @@
+/* A dot is a colour (blue, green, yellow, red, gray) or a presence state (filled = present, hollow ring = missing).
+   data-pulse pulses it in its own colour. Reduced-motion users get the static dot. */
+.statusDot { --dot: var(--ds-color-foreground-muted); display: inline-block; flex: 0 0 auto; width: 6px; height: 6px; margin-inline-start: 6px; border-radius: 50%; vertical-align: middle; background: var(--dot); }
+.statusDot[data-tone='published'], .statusDot[data-tone='green'] { --dot: var(--ds-color-foreground-success); }
+.statusDot[data-tone='publishing'], .statusDot[data-tone='blue'] { --dot: #0969da; }
+.statusDot[data-tone='attention'] { --dot: var(--ds-color-foreground-attention); }
+.statusDot[data-tone='yellow'] { --dot: #d4a72c; }
+.statusDot[data-tone='failed'], .statusDot[data-tone='red'] { --dot: var(--ds-color-foreground-danger); }
+.statusDot[data-tone='gray'] { --dot: var(--ds-color-foreground-muted); }
+[data-hc-theme='dark'] .statusDot[data-tone='publishing'], [data-hc-theme='dark'] .statusDot[data-tone='blue'] { --dot: #4493f8; }
+[data-hc-theme='dark'] .statusDot[data-tone='yellow'] { --dot: #e3b341; }
+.statusDot[data-presence='missing'] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--dot); }
+.statusDot[data-pulse] { animation: statusPulse 1.6s ease-in-out infinite; }
+@keyframes statusPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .statusDot[data-pulse] { animation: none; } }

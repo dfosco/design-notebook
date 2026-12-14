@@ -21,19 +21,6 @@ export function artifactForSelection(graph, selection) {
   return Array.isArray(graph?.artifacts) ? graph.artifacts.find(artifact => artifact?.id === selection.artifactId) ?? null : null
 }
 
-export function firstArtifactSelection(entries) {
-  for (const entry of entries ?? []) {
-    if (entry?.type === 'artifact' && typeof entry.artifact?.id === 'string' && entry.artifact.id) {
-      return { artifactId: entry.artifact.id }
-    }
-    if (entry?.type === 'group') {
-      const nested = firstArtifactSelection(entry.children)
-      if (nested) return nested
-    }
-  }
-  return null
-}
-
 export function artifactViews(artifact) {
   return Array.isArray(artifact?.views) ? artifact.views.filter(view => typeof view?.id === 'string' && view.id.trim()) : []
 }

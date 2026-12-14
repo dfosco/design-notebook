@@ -1,0 +1,55 @@
+---
+formatVersion: 1
+id: silo-vision
+title: Design vision
+---
+
+import { Prototype } from 'design-notebook/docs'
+
+# Silo
+
+**Core product design / Concept design**
+
+Help platform teams identify capacity pressure and decide what to do next without leaving the dashboard.
+
+## Product direction
+
+If operators see quota, peak and average together, they can distinguish a temporary spike from persistent pressure. This is a design hypothesis, not a measured result.
+
+## Primary experience
+
+<Prototype artifactId="silo-dashboard" viewId="default" />
+
+## A different state
+
+<Prototype artifactId="silo-dashboard" viewId="capacity-review" />
+
+## Narrow-screen and dark-mode review
+
+<Prototype artifactId="silo-dashboard" viewId="default" width={390} frameThemeOverride="dark" />
+
+## Edge state
+
+<Prototype artifactId="silo-dashboard" viewId="empty" />
+
+## Component detail
+
+<Prototype artifactId="silo-dashboard" viewId="chart" width={460} />
+
+## Planning
+
+### SILO-01 · Date and project filters
+
+- [ ] Changing a date or project updates every KPI and chart from the same object. An invalid or empty range has a clear recovery action.
+
+### SILO-02 · Capacity attention
+
+- [ ] Show a warning when a resource exceeds 85% of workspace quota. Include the resource and next action.
+
+### SILO-03 · Responsive navigation
+
+- [ ] At 390px, navigation, controls and charts are reachable without page-level horizontal scroll.
+
+## Validation
+
+Review the associated canvas with design and engineering. Use sample data only. Test the primary action, keyboard navigation, the 390px viewport, and both color modes. Record observations before converting draft work into issues.

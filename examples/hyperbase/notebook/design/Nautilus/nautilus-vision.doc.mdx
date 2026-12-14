@@ -1,0 +1,55 @@
+---
+formatVersion: 1
+id: nautilus-vision
+title: Design vision
+---
+
+import { Prototype } from 'design-notebook/docs'
+
+# Nautilus
+
+**End-to-end B2C product / Concept design**
+
+Help someone discover a coastal escape, make a shortlist and save a simple itinerary in one coherent journey.
+
+## Product direction
+
+A guided progression from inspiration to detail to itinerary makes travel planning feel manageable without a booking commitment. This is a design hypothesis, not a measured result.
+
+## Primary experience
+
+<Prototype artifactId="nautilus" viewId="default" />
+
+## A different state
+
+<Prototype artifactId="nautilus" viewId="detail" />
+
+## Narrow-screen and dark-mode review
+
+<Prototype artifactId="nautilus" viewId="saved" width={390} frameThemeOverride="dark" />
+
+## Edge state
+
+<Prototype artifactId="nautilus" viewId="empty" />
+
+## Component detail
+
+<Prototype artifactId="nautilus" viewId="card" width={460} />
+
+## Planning
+
+### NAUT-01 · Discovery and filters
+
+- [ ] Search and category filters update destination cards. A no-match state explains how to recover.
+
+### NAUT-02 · Save a destination
+
+- [ ] Saving or removing a destination updates the saved count and collection; the empty collection offers a return to discovery.
+
+### NAUT-03 · Plan an itinerary
+
+- [ ] Choose the trip duration, see the sample estimate, save an itinerary and reach confirmation.
+
+## Validation
+
+Review the associated canvas with design and engineering. Use sample data only. Test the primary action, keyboard navigation, the 390px viewport, and both color modes. Record observations before converting draft work into issues.

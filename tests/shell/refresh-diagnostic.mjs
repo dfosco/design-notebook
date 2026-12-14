@@ -11,7 +11,7 @@ const playwrightModule = process.env.PLAYWRIGHT_MODULE
   : 'playwright'
 const { chromium } = await import(playwrightModule)
 const chrome = process.env.CHROME_EXECUTABLE ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const sourceNotebookRoot = path.resolve(import.meta.dirname, '../../examples/first-look/notebook')
+const sourceNotebookRoot = path.resolve(import.meta.dirname, '../../tests/fixtures/first-look/notebook')
 
 async function treeDigest(directory) {
   const files = []

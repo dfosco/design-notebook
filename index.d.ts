@@ -1,4 +1,4 @@
-export type ArtifactKind = 'prototype' | 'canvas' | 'site' | 'doc'
+export type ArtifactKind = 'prototype' | 'canvas' | 'site' | 'doc' | 'component'
 
 export interface ArtifactDiagnostic {
   code: string
@@ -35,6 +35,7 @@ export interface DiscoveredArtifact {
   available: boolean
   runtime?: { id: '@dfosco/statefully'; version: '0.2.1' }
   entry?: string | null
+  storyPaths?: string[]
   canvasStatus?: 'complete' | 'partial' | 'invalid'
   local?: Record<string, unknown> | null
   published?: Record<string, unknown> | null
@@ -76,6 +77,7 @@ export interface PrototypeRouteBinding {
 
 export function createPrototypeRouteBinding(options: { basePath: string; window?: Window }): PrototypeRouteBinding
 export function prototypeRouteBasePath(id: string, options?: { mode?: 'local' | 'static'; base?: string; baseIsPrototypePrefix?: boolean }): string
+export function currentPrototypeRouteBase(window?: Window): string
 
 export interface ArtifactPathMatch {
   status: 'matched' | 'not-found' | 'invalid' | 'ambiguous'
@@ -90,7 +92,7 @@ export function normalizeRouteBase(base?: string): string
 export function parseArtifactPath(location: string | URL | { pathname: string; search?: string; hash?: string }, options?: { artifacts?: Array<DiscoveredArtifact | Record<string, unknown>>; base?: string }): ArtifactPathMatch
 export function diagnoseArtifactRoutes(artifacts: Array<DiscoveredArtifact | Record<string, unknown>>, options?: { base?: string }): Array<ArtifactDiagnostic | Record<string, unknown>>
 export const NOTEBOOK_RUNTIME_REFRESH_EVENT: string
-export function createNotebookRuntime(options: { root: string; base?: string; host?: string; port?: number }): Promise<{
+export function createNotebookRuntime(options: { root: string; configRoot?: string; base?: string; host?: string; port?: number }): Promise<{
   root: string
   address: string
   start(): Promise<unknown>
@@ -113,6 +115,7 @@ export function buildNotebook(options: { root: string; outDir?: string; base?: s
 
 export function publishNotebook(options: {
   root: string
+  configRoot?: string
   outputRoot: string
   base?: string
   graph?: NotebookDiscovery

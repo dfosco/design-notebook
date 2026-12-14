@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "id": "azores",
+      "name": "São Miguel",
+      "region": "Azores, Portugal",
+      "type": "Island",
+      "palette": "azores",
+      "subtitle": "Volcanic lakes and lush cliffs",
+      "description": "Follow quiet trails around crater lakes, stop at coastal villages and spend an afternoon in a thermal pool.",
+      "season": "May–September",
+      "stay": "3–5 days",
+      "daily": 95
+    },
+    {
+      "id": "algarve",
+      "name": "Lagos",
+      "region": "Algarve, Portugal",
+      "type": "Coast",
+      "palette": "algarve",
+      "subtitle": "Golden cliffs and hidden coves",
+      "description": "Walk along sandstone cliffs, swim in sheltered coves and find a small table for grilled fish.",
+      "season": "April–October",
+      "stay": "3–4 days",
+      "daily": 85
+    },
+    {
+      "id": "brittany",
+      "name": "Crozon",
+      "region": "Brittany, France",
+      "type": "Coast",
+      "palette": "brittany",
+      "subtitle": "Wild headlands and tidal beaches",
+      "description": "Explore the coastal paths and spend the evening in a quiet harbor village.",
+      "season": "June–September",
+      "stay": "3–5 days",
+      "daily": 90
+    },
+    {
+      "id": "lisbon",
+      "name": "Lisbon",
+      "region": "Portugal",
+      "type": "City",
+      "palette": "lisbon",
+      "subtitle": "Ocean light and tiled streets",
+      "description": "Start in the old city, take a tram and make time for a seaside train ride.",
+      "season": "March–October",
+      "stay": "2–4 days",
+      "daily": 110
+    }
+  ]
+}

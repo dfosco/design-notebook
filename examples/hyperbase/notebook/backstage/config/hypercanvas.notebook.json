@@ -1,0 +1,10 @@
+{
+  "formatVersion": 2,
+  "id": "default-design-notebook",
+  "title": "Design Notebook",
+  "schemaVersion": 2,
+  "pages": [],
+  "publishing": {
+    "mode": "standalone"
+  }
+}

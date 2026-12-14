@@ -1,3 +1,5 @@
+> **Architecture status (2026-12-14):** This is the original product vision, not the current implementation or normative schema. The portable reference runtime and Hyperbase example have since been synchronized. Read [notebook schema](docs/format/notebook-schema.md) and [migration notes](docs/migration/hyperbase-sync.md) for the implemented contracts and remaining gaps.
+
 # Design Notebook — Vision and Architecture
 
 **Status:** Working design · **Updated:** 2026-10-23

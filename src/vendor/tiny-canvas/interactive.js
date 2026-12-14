@@ -1,10 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Block, Canvas, Frame, Image, Mark, Note } from './upstream/tiny-canvas.js'
+import { StoryPreview } from '../../client/shell/story-preview.js'
+import { externalPreviewKinds } from '../../canvas-renderer/external-preview.js'
 
 const h = React.createElement
 const ZOOM_LEVELS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
 const MIN_BOARD_SIZE = 1200
 const BOARD_MARGIN = 128
+const CONNECTOR_DIRECTIONS = new Map([
+  ['left', [-1, 0]], ['right', [1, 0]], ['top', [0, -1]], ['bottom', [0, 1]],
+])
 
 function sceneBounds(items) {
   if (!items.length) return { left: 0, top: 0, right: MIN_BOARD_SIZE, bottom: 800 }
@@ -28,6 +33,34 @@ export function computeCanvasBoardGeometry(items) {
     height: Math.max(800, bounds.bottom + BOARD_MARGIN - origin.y),
     bounds,
   }
+}
+
+function ConnectorLayer({ connectors, items, board }) {
+  const marker = useId()
+  const geometry = new Map(items.map(item => [item.id, item.geometry]))
+  const anchor = ({ widgetId, anchor }, fallback) => {
+    const widget = geometry.get(widgetId)
+    if (!widget) return null
+    const [dx, dy] = CONNECTOR_DIRECTIONS.get(anchor) ?? fallback
+    return [widget.x - board.origin.x + widget.width * (1 + dx) / 2,
+      widget.y - board.origin.y + widget.height * (1 + dy) / 2, dx, dy]
+  }
+  return h('svg', {
+    width: board.width, height: board.height, 'aria-hidden': true,
+    style: { position: 'absolute', top: 0, left: 0, pointerEvents: 'none' },
+  },
+  h('defs', null, h('marker', { id: marker, markerWidth: 8, markerHeight: 8, refX: 8, refY: 4, orient: 'auto' },
+    h('path', { d: 'M0 0 L8 4 L0 8 Z', fill: 'currentColor' }))),
+  connectors.map(connector => {
+    const start = anchor(connector.start, [1, 0])
+    const end = anchor(connector.end, [-1, 0])
+    if (!start || !end) return null
+    const [x, y, dx, dy] = start
+    const [ex, ey, edx, edy] = end
+    const bend = Math.max(24, Math.hypot(ex - x, ey - y) / 3)
+    return h('path', { key: connector.id, fill: 'none', stroke: 'currentColor', strokeWidth: 2, markerEnd: `url(#${marker})`,
+      d: `M${x} ${y} C${x + dx * bend} ${y + dy * bend} ${ex + edx * bend} ${ey + edy * bend} ${ex} ${ey}` })
+  }))
 }
 
 function siteContent(item, mode) {
@@ -138,6 +171,23 @@ function notebookResizableBlock(common, geometry, onSizeCommit, children, classN
   }, children, h(NotebookResizeHandle, { itemId: common.id, geometry, onSizeCommit }))
 }
 
+function ExternalPreview({ item }) {
+  const url = new URL(item.url)
+  const figma = item.kind === 'figma-embed'
+  const github = url.origin === 'https://github.com'
+  const label = item.title || (figma ? 'Open in Figma' : item.url)
+  if (figma) {
+    url.hostname = 'embed.figma.com'
+    url.searchParams.set('embed-host', 'share')
+  }
+  return h('div', { className: 'canvas-scene__external-preview' },
+    !figma && item.ogImage && h('img', { src: item.ogImage, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }),
+    h('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer' }, label),
+    !figma && h('small', null, [github ? 'GitHub' : url.hostname, item.github?.kind, item.github?.state].filter(Boolean).join(' · ')),
+    !figma && item.description && h('p', null, item.description),
+    figma && h('iframe', { src: url.href, title: item.title || 'Figma preview', loading: 'lazy', referrerPolicy: 'no-referrer', sandbox: 'allow-scripts allow-same-origin allow-popups', allowFullScreen: true }))
+}
+
 function widgetElement(item, geometry, origin, mode, onCommit) {
   const position = { x: geometry.x - origin.x, y: geometry.y - origin.y }
   const moved = next => onCommit(item.id, 'move', {
@@ -190,6 +240,12 @@ function widgetElement(item, geometry, origin, mode, onCommit) {
   if (item.kind === 'site') return notebookResizableBlock(
     common, geometry, resized, siteContent(item, mode), 'tc-resizable-block',
   )
+  if (item.kind === 'story' || item.kind === 'component-set') return notebookResizableBlock(
+    common, geometry, resized, h(StoryPreview, { item }), 'tc-resizable-block',
+  )
+  if (externalPreviewKinds.has(item.kind)) return notebookResizableBlock(
+    common, geometry, resized, h(ExternalPreview, { item }), 'tc-resizable-block',
+  )
 
   const fallbackText = item.fallback?.type === 'text' && typeof item.fallback.text === 'string'
     ? item.fallback.text
@@ -225,7 +281,7 @@ async function setZoom(root, desired) {
 }
 
 /** Renders the pinned Tiny Canvas component closure with notebook-owned geometry persistence. */
-export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', saveCanvasGeometry, renderControls }) {
+export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', saveCanvasGeometry, renderControls, showTitle = true }) {
   const root = useRef(null)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
   const [geometryOverrides, setGeometryOverrides] = useState({})
@@ -364,12 +420,13 @@ export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', s
         dotted: true,
         copyable: false,
         resettable: false,
+        boardBackground: scene.connectors?.length ? h(ConnectorLayer, { key: 'connectors', connectors: scene.connectors, items, board }) : null,
         renderControls: renderControls ? ({ setZoomIndex, ...zoomControls }) => renderControls({ ...zoomControls, zoomToFit: () => { void fit(setZoomIndex) } }) : undefined,
         onPointerDown: event => {
           if (event.target === event.currentTarget) event.currentTarget.focus({ preventScroll: true })
         },
       }, ...items.map(item => widgetElement(item, item.geometry, board.origin, mode, commit))),
-      scene.title ? h('h1', { className: 'notebook-shell__canvas-title' }, scene.title) : null,
+      showTitle && scene.title ? h('h1', { className: 'notebook-shell__canvas-title' }, scene.title) : null,
       !renderControls && h('button', {
         type: 'button',
         className: 'tc-canvas-control tc-no-drag notebook-shell__canvas-fit',

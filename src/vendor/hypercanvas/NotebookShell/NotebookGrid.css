@@ -1,0 +1,15 @@
+/* App-owned surfaces only. Keep authored prototype documents unstyled. */
+.ds-notebook-grid {
+  background-color: var(--ds-color-background, Canvas);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ds-color-foreground, currentColor) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ds-color-foreground, currentColor) 3%, transparent) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* Match the canvas surface before its spatial runtime is ready. */
+.ds-canvas-grid {
+  background-color: var(--ds-color-canvas, var(--ds-color-background-muted, Canvas));
+  background-image: radial-gradient(var(--ds-color-canvas-dot, color-mix(in srgb, currentColor 12%, transparent)) var(--tc-dot-radius, 2px), transparent var(--tc-dot-radius, 2px));
+  background-size: var(--tc-grid-size, var(--golden-number, 36px)) var(--tc-grid-size, var(--golden-number, 36px));
+}

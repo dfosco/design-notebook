@@ -1,0 +1,82 @@
+:global(html[data-notebook-view="removed"]) .canvasHeader {
+  display: none;
+}
+
+.canvasHeader {
+  position: fixed;
+  top: var(--sb-window-content-top, var(--sb-window-inset-top, 0px));
+  left: 0;
+  z-index: 12;
+  width: 100%;
+  height: var(--ds-notebook-shell-header-height, 56px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  pointer-events: none;
+}
+
+/* Fixed canvas chrome spans the viewport, so the app's right-margin push does
+   not move it with the visible canvas. Keep its right edge inside the open
+   side panel's live geometry so the browser controls remain reachable. */
+:global(html.sb-sidepanel-open:not(.sb-sidepanel-bottom)) .canvasHeader {
+  width: calc(100vw - var(--sb--sidepanel-width));
+}
+
+:global(html.sb-sidepanel-open:not(.sb-sidepanel-bottom).storyboard-mode-present) .canvasHeader,
+:global(html.sb-sidepanel-open:not(.sb-sidepanel-bottom).storyboard-mode-plan) .canvasHeader,
+:global(html.sb-sidepanel-open:not(.sb-sidepanel-bottom).storyboard-mode-inspect) .canvasHeader {
+  width: calc(100vw - var(--sb--sidepanel-width) - 12px);
+}
+
+/* Selection outline is now handled by WidgetChrome.module.css (.widgetSlotSelected) */
+
+.canvasTitle {
+  position: relative;
+  min-width: 0;
+  flex: 0 1 auto;
+  margin-left: 36px;
+  height: 40px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 34px - 224px);
+  pointer-events: auto;
+}
+
+/* Keep the title beside the shell toggle in both sidebar states. */
+.canvasTitle { transition: margin-left 180ms ease-out 0ms; }
+:global(html:not(.sb-notebook-sidebar-open)) .canvasTitle {
+  transition: margin-left 180ms ease-in 120ms;
+}
+
+/* Use shell-published visibility so the title is offset on the first render. */
+:global([data-notebook-shell-presentation][data-canvas-title-sidebar-open="true"]) .canvasTitle {
+  margin-left: calc(var(--sb--notebook-sidebar-width, 248px) + var(--sb--canvas-title-open-inset, 36px));
+  transition: margin-left 180ms ease-out 0ms;
+  max-width: max(0px, calc(100vw - var(--sb--notebook-sidebar-width, 248px) - 34px - 224px));
+}
+
+.canvasTitleStatic {
+  color: var(--ds-color-foreground-muted, #656d76);
+  margin: 0;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+/* Hide canvas nav when toolbars are hidden */
+:global(html.storyboard-chrome-hidden) .canvasTitle {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .canvasTitle {
+    max-width: calc(100vw - 34px - 112px);
+  }
+
+  :global([data-notebook-shell-presentation][data-canvas-title-sidebar-open="true"]) .canvasTitle {
+    margin-left: 36px;
+    max-width: calc(100vw - 34px - 112px);
+  }
+}

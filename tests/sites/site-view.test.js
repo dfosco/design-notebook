@@ -43,13 +43,13 @@ function addSiteViewPrototype(root) {
 }
 
 test('descriptor-only example Site is discoverable and resolves its supplied screenshot without Site source code', async () => {
-  const root = new URL('../../examples/first-look/notebook/', import.meta.url).pathname
+  const root = new URL('../../tests/fixtures/first-look/notebook/', import.meta.url).pathname
   const graph = discoverNotebook(root)
   const site = graph.artifacts.find(item => item.id === 'existing-catalog')
   assert.equal(site.kind, 'site')
   assert.equal(site.available, true)
   assert.equal(site.views[0].screenshot, 'assets/catalog-home.svg')
-  assert.deepEqual(await readdir(new URL(`../../examples/first-look/notebook/${site.folderPath}/`, import.meta.url)), [
+  assert.deepEqual(await readdir(new URL(`../../tests/fixtures/first-look/notebook/${site.folderPath}/`, import.meta.url)), [
     'assets', 'catalog.site.json',
   ])
 

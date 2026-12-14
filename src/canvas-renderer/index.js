@@ -1,5 +1,6 @@
 import { prototypeThemeUrl } from '../core/runtime/frame-theme.js'
 import { replayCanvas } from '../canvas-format/index.js'
+import { externalPreviewKinds, externalPreviewProps } from './external-preview.js'
 
 const DEFAULT_GEOMETRY = Object.freeze({ width: 320, height: 180 })
 const TEXT_WIDGETS = new Set(['text', 'sticky-note', 'note'])
@@ -128,6 +129,14 @@ function materializeItem(placement, artifacts, options, diagnostics) {
     geometry: geometryOf(placement, diagnostics),
   }
   const kind = placement.kind
+  if (externalPreviewKinds.has(kind)) {
+    const preview = externalPreviewProps(kind, data)
+    return preview ? { ...item, kind, ...preview } : { ...item, kind: 'unavailable', message: 'Preview URL is missing or unsupported.' }
+  }
+  if ((kind === 'story' || kind === 'component-set') && typeof data.storyId === 'string' && data.storyId.trim()) {
+    const exportName = kind === 'component-set' ? data.selected : data.exportName
+    return { ...item, kind, storyId: data.storyId.trim(), exportName: typeof exportName === 'string' ? exportName : '' }
+  }
 
   if (TEXT_WIDGETS.has(kind)) {
     return {
@@ -258,16 +267,12 @@ export function materializeCanvas(sourceText, options = {}) {
     code: 'unsupported-header-sources', severity: 'warning',
     message: `${replay.state.sources.length} canvas source record(s) are retained by replay but are not rendered.`,
   })
-  if (replay.state.connectors.length) diagnostics.push({
-    code: 'unsupported-header-connectors', severity: 'warning',
-    message: `${replay.state.connectors.length} canvas connector(s) are retained by replay but are not rendered.`,
-  })
-
   const dimensions = sceneDimensions(replay.state, diagnostics)
   const scene = {
     title: replay.state.title,
     mode,
     ...dimensions,
+    connectors: replay.state.connectors,
     items: replay.placements.map(placement => materializeItem(placement, options.artifacts ?? [], { ...options, mode }, diagnostics)),
     notices: diagnostics.filter(item => item.severity === 'error' || item.severity === 'warning').map(item => item.message),
   }

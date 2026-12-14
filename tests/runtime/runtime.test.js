@@ -300,7 +300,7 @@ test('serves the package shell with read-only canvas, compiled document, graph, 
 })
 
 test('package-root Vite host prebundles the Tiny Canvas and Hypercanvas browser dependency closures', async t => {
-  const root = path.resolve('examples/first-look/notebook')
+  const root = path.resolve('tests/fixtures/first-look/notebook')
   const runtime = await createNotebookRuntime({ root })
   t.after(() => runtime.close())
   await runtime.start()

@@ -1,24 +1,28 @@
 import * as React from 'react'
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, FileIcon, Folder, GlobeIcon, LayoutDashboardIcon, Lightbulb, Minus, PanelLeft, PanelRight, Plus, Scan, Search, Sun } from 'lucide-react'
-import { Menu } from '@base-ui/react/menu'
+import { createPortal } from 'react-dom'
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Component, FileIcon, Folder, GlobeIcon, Home, LayoutDashboardIcon, Minus, PanelLeft, PanelRight, Plus, Scan } from 'lucide-react'
+import { FlagIcon, LightBulbIcon, SunIcon } from '@primer/octicons-react'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from '../chrome/ui/dropdown-menu.jsx'
 import { Button } from '../chrome/ui/button.jsx'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from '../chrome/ui/breadcrumb.jsx'
-import { Input } from '../chrome/ui/input.jsx'
-import { CanvasToolButton, CanvasToolMenuItem, CanvasToolsGroup, CanvasToolsPopup, CanvasToolsSurface, CanvasToolValue } from '../CanvasToolsPresentation/CanvasToolsPresentation.jsx'
+import { NotebookShellFrame, NotebookShellHeader, NotebookShellNavigation, NotebookShellRow, NotebookShellSearch, NotebookShellSidebar, NotebookShellSidebarLoading, NotebookShellSidebarResizeHandle, NotebookShellTopbar, notebookShellTitle } from './ShellPresentation.jsx'
+import { useNotebookSidebarResize } from '../resize/NotebookShell/useNotebookSidebarResize.js'
+import { CanvasToolButton, CanvasToolsGroup, CanvasToolsSurface, CanvasToolValue } from '../CanvasToolsPresentation/CanvasToolsPresentation.jsx'
+import { CanvasHeader, CanvasTitle, CanvasTitleFrame } from '../CanvasHeader/CanvasHeaderPresentation.jsx'
 import {
-  Sidebar,
-  SidebarContent,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
 } from '../chrome/ui/sidebar.jsx'
 import css from './NotebookShell.module.css'
+import './NotebookGrid.css'
 import '../generated/tailwind.css'
 
-const TYPE_ICONS = { prototype: FileIcon, canvas: LayoutDashboardIcon, site: GlobeIcon, doc: FileIcon }
+const TYPE_ICONS = { prototype: FileIcon, canvas: LayoutDashboardIcon, site: GlobeIcon, doc: FileIcon, component: Component }
+
+const CanvasChromeHost = React.createContext(null)
 
 function countArtifacts(entry) {
   if (entry?.type !== 'group') return entry?.artifact?.id ? 1 : 0
@@ -41,7 +45,7 @@ function filterEntries(entries, query) {
  * are sourced from the pinned Hypercanvas NotebookShell. Only data, navigation,
  * and view controls are supplied by Design Notebook.
  */
-function ArtifactLink({ entry, selected, selectedViewId, makeHref, onSelect }) {
+function ArtifactLink({ entry, selected, selectedViewId, makeHref, onSelect, startPageId }) {
   const artifact = entry.artifact
   if (!artifact?.id) return null
   const viewId = artifact.id === selected?.id ? selectedViewId : undefined
@@ -52,32 +56,28 @@ function ArtifactLink({ entry, selected, selectedViewId, makeHref, onSelect }) {
     event.preventDefault()
     onSelect({ artifactId: artifact.id, ...(viewId !== undefined ? { viewId } : {}) })
   }
-  const anchor = React.createElement('a', {
-    href,
+  return React.createElement(SidebarMenuItem, { key: artifact.id },
+    React.createElement(NotebookShellRow, {
+    render: React.createElement('a', { href }),
+    nativeButton: false,
+    role: 'link',
+    selected: artifact.id === selected?.id,
+    icon: TypeIcon,
     onClick: handleClick,
     'data-artifact-id': artifact.id,
     'data-artifact-kind': artifact.kind,
-    'data-notebook-shell-row': '',
     'aria-current': artifact.id === selected?.id ? 'page' : undefined,
     'aria-disabled': artifact.available === false ? 'true' : undefined,
     className: artifact.available === false ? css.pageRowUnavailable : undefined,
   },
-  React.createElement(TypeIcon, { className: css.typeIcon, 'aria-hidden': 'true' }),
-  React.createElement('span', { className: css.pageTitle }, artifact.title || artifact.id),
-  artifact.available === false ? React.createElement('span', { className: css.statusMark, title: 'Unavailable' }, '!') : null)
-
-  return React.createElement(SidebarMenuItem, { className: css.pageRow, key: artifact.id },
-    React.createElement(SidebarMenuButton, {
-      render: anchor,
-      isActive: artifact.id === selected?.id,
-      className: css.pageButton,
-      title: artifact.title || artifact.id,
-    }))
+    artifact.title || artifact.id,
+    artifact.id === startPageId ? <FlagIcon size={12} aria-label="Start page" className="ds-shrink-0 ds-text-muted-foreground" /> : null,
+    artifact.available === false ? React.createElement('span', { className: css.statusMark, title: 'Unavailable' }, '!') : null))
 }
 
-function FolderEntry({ entry, selected, selectedViewId, activePath, makeHref, onSelect, collapsedPaths, onToggleFolder, nested = false, visualNested = false }) {
+function FolderEntry({ entry, selected, selectedViewId, activePath, makeHref, onSelect, startPageId, collapsedPaths, onToggleFolder, nested = false, visualNested = false }) {
   if (entry?.type !== 'group') {
-    return React.createElement(ArtifactLink, { entry, selected, selectedViewId, makeHref, onSelect })
+    return React.createElement(ArtifactLink, { entry, selected, selectedViewId, makeHref, onSelect, startPageId })
   }
   const children = Array.isArray(entry.children) ? entry.children : []
   const active = Boolean(activePath && entry.path && (activePath === entry.path || activePath.startsWith(`${entry.path}/`)))
@@ -90,18 +90,16 @@ function FolderEntry({ entry, selected, selectedViewId, activePath, makeHref, on
   },
     React.createElement('div', { className: css.groupHeader },
       React.createElement(SidebarGroupLabel, { className: css.groupLabel },
-        React.createElement('button', {
+        React.createElement(NotebookShellRow, {
           type: 'button',
-          className: css.groupTitle,
-          'data-notebook-shell-row': '',
+          icon: Folder,
+          leading: React.createElement(collapsed ? ChevronRight : ChevronDown, { className: css.folderChevron, 'aria-hidden': true }),
           title: entry.name,
           'aria-expanded': !collapsed,
           'aria-label': `${entry.name}, ${artifactCount} ${artifactCount === 1 ? 'artifact' : 'artifacts'}`,
           onClick: () => onToggleFolder(folderKey),
         },
-        React.createElement(collapsed ? ChevronRight : ChevronDown, { className: css.folderChevron, 'aria-hidden': true }),
-        React.createElement(Folder, { className: css.typeIcon, 'aria-hidden': true }),
-        React.createElement('span', { className: css.folderTitle }, entry.name)))),
+        entry.name))),
     !collapsed ? React.createElement(SidebarMenu, { className: css.pageList }, children.map((child, index) => React.createElement(FolderEntry, {
       entry: child,
       selected,
@@ -110,6 +108,7 @@ function FolderEntry({ entry, selected, selectedViewId, activePath, makeHref, on
       makeHref,
       onSelect,
       collapsedPaths,
+      startPageId,
       onToggleFolder,
       nested: child?.type === 'group',
       visualNested: child?.type === 'group',
@@ -122,9 +121,9 @@ function FolderEntry({ entry, selected, selectedViewId, activePath, makeHref, on
 }
 
 function NotebookTopbar({ selected, sidebarOpen, sidebarToggleRef, onSidebarToggle, onBack, onForward, trailing }) {
-  return React.createElement('header', { className: css.artifactNavigation, 'data-hc-notebook-topbar': '', 'data-notebook-shell-topbar': '' },
-    React.createElement(Button, {
-      variant: 'ghost', size: 'icon-sm',
+  return React.createElement(NotebookShellTopbar, { className: css.artifactNavigation, 'data-hc-notebook-topbar': '' },
+    React.createElement(CanvasToolButton, {
+      treatment: 'ghost',
       ref: sidebarToggleRef,
       onClick: onSidebarToggle,
       'aria-controls': 'notebook-pages-sidebar',
@@ -141,8 +140,14 @@ function NotebookTopbar({ selected, sidebarOpen, sidebarToggleRef, onSidebarTogg
       trailing))
 }
 
+export function NotebookCanvasHeading({ title }) {
+  const host = React.useContext(CanvasChromeHost)
+  return host && createPortal(<CanvasHeader><CanvasTitleFrame><CanvasTitle>{title}</CanvasTitle></CanvasTitleFrame></CanvasHeader>, host)
+}
+
 export function NotebookCanvasToolbar({ zoom, canZoomIn, canZoomOut, zoomIn, zoomOut, zoomReset, zoomToFit }) {
-  return (
+  const host = React.useContext(CanvasChromeHost)
+  return host && createPortal(
     <CanvasToolsSurface role="toolbar" aria-label="Canvas toolbar" className={`${css.canvasToolbar} tc-no-drag`}>
       <CanvasToolsGroup aria-label="Canvas zoom">
         <CanvasToolButton aria-label="Zoom out" title="Zoom out" disabled={!canZoomOut} onClick={zoomOut}><Minus aria-hidden="true" /></CanvasToolButton>
@@ -150,54 +155,115 @@ export function NotebookCanvasToolbar({ zoom, canZoomIn, canZoomOut, zoomIn, zoo
         <CanvasToolButton aria-label="Zoom in" title="Zoom in" disabled={!canZoomIn} onClick={zoomIn}><Plus aria-hidden="true" /></CanvasToolButton>
         <CanvasToolButton aria-label="Fit canvas to view" title="Fit canvas to view" onClick={zoomToFit}><Scan aria-hidden="true" /></CanvasToolButton>
       </CanvasToolsGroup>
-    </CanvasToolsSurface>
+    </CanvasToolsSurface>,
+    host,
   )
 }
 
-function CommandToolbar({ theme, onThemeChange, toolsVisible, onToggleTools }) {
+function CommandToolbar({ theme, onThemeChange, toolsVisible, onToggleTools, panelTrigger, flowTool }) {
   return (
     <CanvasToolsSurface role="toolbar" aria-label="Notebook toolbar" data-core-ui-bar="" className={css.commandToolbar}>
       <CanvasToolsGroup aria-label="Notebook tools">
+        {panelTrigger}
         <CanvasToolButton aria-label={toolsVisible ? 'Hide toolbars' : 'Show toolbars'} title={toolsVisible ? 'Hide toolbars' : 'Show toolbars'} onClick={onToggleTools}>
-          <Lightbulb aria-hidden="true" />
+          <LightBulbIcon size={16} aria-hidden="true" />
         </CanvasToolButton>
-        {toolsVisible && <Menu.Root>
-          <Menu.Trigger render={<CanvasToolButton aria-label="Switch theme" title="Switch theme"><Sun aria-hidden="true" /></CanvasToolButton>} />
-          <Menu.Portal>
-            <Menu.Positioner side="top" align="end" sideOffset={8} className={css.toolPopup}>
-              <CanvasToolsPopup as={Menu.Popup}>
-                <Menu.RadioGroup value={theme} onValueChange={onThemeChange} aria-label="Notebook theme">
-                  {['System', 'Light', 'Dark'].map(label => <CanvasToolMenuItem key={label} as={Menu.RadioItem} value={label.toLowerCase()}>{label}</CanvasToolMenuItem>)}
-                </Menu.RadioGroup>
-              </CanvasToolsPopup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>}
+        {toolsVisible && flowTool && <DropdownMenu>
+          <DropdownMenuTrigger render={<CanvasToolButton aria-label="Switch flow" title="Flows">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ translate: '0 2px' }}>
+              <polygon points="13 19 22 12 13 5 13 19" />
+              <polygon points="2 19 11 12 2 5 2 19" />
+            </svg>
+          </CanvasToolButton>} />
+          <DropdownMenuContent side="top" align="end" sideOffset={16} style={{ minWidth: 280 }} className="ds-font-sans ds-rounded-xl ds-border-3 ds-border-border ds-p-2 ds-shadow-xl ds-ring-0">
+            <DropdownMenuRadioGroup value={flowTool.active} onValueChange={flowTool.select} aria-label="Flows">
+              <DropdownMenuLabel>Flows</DropdownMenuLabel>
+              {flowTool.items.map(flow => <DropdownMenuRadioItem key={flow.id} value={flow.id}>{flow.title}</DropdownMenuRadioItem>)}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>}
+        {toolsVisible && <DropdownMenu>
+          <DropdownMenuTrigger render={<CanvasToolButton aria-label="Switch theme" title="Switch theme"><SunIcon size={16} aria-hidden="true" /></CanvasToolButton>} />
+          <DropdownMenuContent side="top" align="end" sideOffset={16} style={{ minWidth: 260 }} className="ds-font-sans ds-rounded-xl ds-border-3 ds-border-border ds-p-2 ds-shadow-xl ds-ring-0">
+            <DropdownMenuRadioGroup value={theme} onValueChange={onThemeChange} aria-label="Notebook theme">
+              <DropdownMenuLabel className="ds-text-muted-foreground ds-px-1.5 ds-py-1 ds-text-xs ds-font-medium">Theme</DropdownMenuLabel>
+              {['System', 'Light', 'Dark'].map(label => <DropdownMenuRadioItem key={label} value={label.toLowerCase()}>{label}</DropdownMenuRadioItem>)}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>}
       </CanvasToolsGroup>
     </CanvasToolsSurface>
   )
 }
 
 export function NotebookChrome({
-  graph, selected, selectedViewId, activePath, makeHref, onSelect,
+  title, sidebarEntries, selected, selectedViewId, activePath, makeHref, onSelect, folderStorageKey, startPageId,
   sidebarOpen, onSidebarOpenChange, onBack, onForward, trailing,
   theme = 'system', onThemeChange, toolsVisible = true, onToggleTools,
-  children, className = '', mode,
+  children, className = '', mode, loading = false, panel, panelTrigger, flowTool,
 }) {
+  const params = new URLSearchParams(globalThis.location?.search)
+  const viewMode = params.has('removeUI') ? 'removed' : params.has('hideUI') ? 'hidden' : 'visible'
+  const showTools = params.has('showTools')
+  const showNotebook = viewMode === 'visible'
+  sidebarOpen = showNotebook && sidebarOpen
+  const changeView = (nextMode, nextShowTools) => {
+    const url = new URL(globalThis.location.href)
+    for (const key of ['hideUI', 'removeUI', 'showTools']) url.searchParams.delete(key)
+    if (nextMode !== 'visible') url.searchParams.set(nextMode === 'hidden' ? 'hideUI' : 'removeUI', '')
+    if (nextShowTools) url.searchParams.set('showTools', '')
+    globalThis.location.assign(url.href)
+  }
+  const [copyNotice, setCopyNotice] = React.useState('')
+  const viewSettings = viewMode !== 'removed' && <DropdownMenu>
+    <DropdownMenuTrigger render={<Button variant="outline" size="sm">View settings <ChevronDown size={16} aria-hidden="true" /></Button>} />
+    <DropdownMenuContent align="end" aria-label="View settings">
+      <DropdownMenuRadioGroup aria-label="Notebook UI" value={viewMode} onValueChange={value => changeView(value, showTools)}>
+        <DropdownMenuLabel>Notebook UI</DropdownMenuLabel>
+        <DropdownMenuRadioItem value="visible">Shown</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="hidden">Hidden</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="removed">Removed</DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuCheckboxItem checked={showTools} onCheckedChange={value => changeView(viewMode, value)}>Show tools</DropdownMenuCheckboxItem>
+      <DropdownMenuItem onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(globalThis.location.href)
+          setCopyNotice('URL copied')
+        } catch {
+          setCopyNotice('Could not copy URL')
+        }
+      }}>Copy URL</DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
   const topbarToggleRef = React.useRef(null)
+  const resize = useNotebookSidebarResize({ publish: false, storageKey: 'notebook-portable-sidebar-width' })
   const sidebarToggleRef = React.useRef(null)
   const reopenRef = React.useRef(null)
   const focusReopenOnClose = React.useRef(false)
   const focusTopbarOnClose = React.useRef(false)
   const focusSidebarOnOpen = React.useRef(false)
-  const [collapsedPaths, setCollapsedPaths] = React.useState(() => new Set())
+  const [collapsedPaths, setCollapsedPaths] = React.useState(() => {
+    try {
+      const paths = JSON.parse(globalThis.localStorage.getItem(folderStorageKey))
+      return new Set(Array.isArray(paths) ? paths.filter(path => typeof path === 'string') : [])
+    } catch { return new Set() }
+  })
+  const [filteredCollapsedPaths, setFilteredCollapsedPaths] = React.useState(() => new Set())
   const [search, setSearch] = React.useState('')
-  const onToggleFolder = folderPath => setCollapsedPaths(current => {
-    const next = new Set(current)
+  const [canvasChromeHost, setCanvasChromeHost] = React.useState(null)
+  const filtering = Boolean(search.trim())
+  const onToggleFolder = folderPath => {
+    const next = new Set(filtering ? filteredCollapsedPaths : collapsedPaths)
     if (next.has(folderPath)) next.delete(folderPath)
     else next.add(folderPath)
-    return next
-  })
+    if (filtering) setFilteredCollapsedPaths(next)
+    else {
+      setCollapsedPaths(next)
+      try { globalThis.localStorage.setItem(folderStorageKey, JSON.stringify([...next])) }
+      catch { /* Storage can be unavailable; keep the in-session state. */ }
+    }
+  }
   const requestSidebarOpenChange = nextOpen => {
     if (nextOpen && !sidebarOpen) focusSidebarOnOpen.current = true
     if (!nextOpen && sidebarOpen) {
@@ -222,56 +288,62 @@ export function NotebookChrome({
       topbarToggleRef.current?.focus()
     }
   }, [sidebarOpen])
-  const entries = filterEntries(Array.isArray(graph?.entries) ? graph.entries : [], search.trim().toLowerCase())
-  const tree = entries.length
+  const entries = filterEntries(sidebarEntries, search.trim().toLowerCase())
+  const tree = loading ? React.createElement(NotebookShellSidebarLoading) : entries.length
     ? React.createElement(SidebarMenu, { className: css.rootEntryList }, entries.map((entry, index) => React.createElement(FolderEntry, {
       entry, selected, selectedViewId, activePath, makeHref, onSelect,
-      collapsedPaths, onToggleFolder, nested: entry?.type === 'group', visualNested: false,
+      startPageId, collapsedPaths: filtering ? filteredCollapsedPaths : collapsedPaths, onToggleFolder, nested: entry?.type === 'group', visualNested: false,
       key: entry?.path ?? entry?.artifact?.id ?? entry?.name ?? index,
     })))
     : React.createElement(SidebarGroup, { className: css.group },
       React.createElement(SidebarGroupLabel, { className: css.groupLabel }, 'Files'),
-      React.createElement('p', { className: css.emptyGroupAction }, search.trim() ? 'No matching pages.' : 'This notebook has no discovered artifacts.'))
+      React.createElement('p', { className: css.emptyGroupAction }, search.trim() ? 'No matching pages.' : 'No artifacts to show in the sidebar.'))
 
-  const mainContent = React.createElement('main', { className: `${css.content} ${selected ? css.contentArtifact : ''}` },
-    selected?.kind === 'canvas' ? null : React.createElement(NotebookTopbar, {
+  const grid = selected?.kind === 'canvas' ? 'ds-canvas-grid' : !selected || ['doc', 'site'].includes(selected.kind) ? 'ds-notebook-grid' : ''
+  const mainContent = React.createElement('main', { className: `${css.content} ${selected ? css.contentArtifact : ''} ${grid}` },
+    !showNotebook || selected?.kind === 'canvas' ? null : React.createElement(NotebookTopbar, {
       selected,
       sidebarOpen,
       sidebarToggleRef: topbarToggleRef,
       onSidebarToggle: () => requestSidebarOpenChange(!sidebarOpen),
       onBack,
       onForward,
-      trailing,
+      trailing: <>{trailing}{viewSettings}</>,
     }),
-    React.createElement('div', { className: selected ? css.artifactViewer : undefined }, children))
+    React.createElement('div', { className: selected ? css.artifactViewer : undefined },
+      <CanvasChromeHost.Provider value={canvasChromeHost}>{children}</CanvasChromeHost.Provider>))
 
-  return React.createElement('div', { className: `${css.shell} ${sidebarOpen ? css.shellOpen : css.shellClosed} ${className}`.trim(), 'data-mode': mode, 'data-sidebar-open': sidebarOpen ? 'true' : 'false', 'data-notebook-shell-presentation': '', 'data-toolbars-visible': toolsVisible },
-    React.createElement(SidebarProvider, {
+  return React.createElement(NotebookShellFrame, { className: `${css.shell} ${sidebarOpen ? css.shellOpen : css.shellClosed} ${className}`.trim(), style: { '--dn-shell-sidebar-width': `${resize.width}px`, '--sb--notebook-sidebar-width': `${resize.width}px` }, 'data-mode': mode, 'data-sidebar-open': sidebarOpen ? 'true' : 'false', 'data-canvas-title-sidebar-open': sidebarOpen ? 'true' : 'false', 'data-toolbars-visible': toolsVisible },
+    showNotebook && React.createElement(SidebarProvider, {
       className: `${css.sidebarProvider} ds-h-full ds-min-h-0`,
       open: sidebarOpen,
       onOpenChange: requestSidebarOpenChange,
     },
-      React.createElement(Sidebar, { id: 'notebook-pages-sidebar', 'data-hc-surface': 'toolbar', 'data-notebook-shell-sidebar': '', className: css.sidebar, collapsible: 'none', 'aria-label': 'Notebook pages', 'aria-hidden': !sidebarOpen, inert: !sidebarOpen },
-        React.createElement('header', { className: css.sidebarHeader, 'data-notebook-shell-header': '' },
-          React.createElement(SidebarMenu, null,
-            React.createElement(SidebarMenuItem, null,
-              React.createElement(SidebarMenuButton, {
-                size: 'lg', className: css.notebookButton,
-                render: React.createElement('div', { role: 'heading', 'aria-level': 1 }),
-              },
-                React.createElement('span', { className: css.notebookIcon, 'aria-hidden': 'true' }),
-                React.createElement('span', null, graph?.title || 'Design Notebook')))),
+      React.createElement(NotebookShellSidebar, { id: 'notebook-pages-sidebar', 'data-hc-surface': 'toolbar', className: css.sidebar, 'aria-label': 'Notebook pages', 'aria-hidden': !sidebarOpen, inert: !sidebarOpen },
+        React.createElement(NotebookShellHeader, { className: css.sidebarHeader },
+          <span className={`${notebookShellTitle} ${css.notebookTitle}`}>{title || 'Design Notebook'}</span>,
           sidebarOpen ? React.createElement(Button, { variant: 'ghost', size: 'icon-sm', className: selected?.kind === 'canvas' ? undefined : css.mobileClose, ref: sidebarToggleRef, 'aria-label': selected?.kind === 'canvas' ? 'Hide notebook sidebar' : 'Close notebook sidebar', onClick: () => requestSidebarOpenChange(false) }, React.createElement(PanelLeft, { size: 17 })) : null),
-        React.createElement('label', { className: css.sidebarFilter },
-          React.createElement(Search, { size: 16, 'aria-hidden': true }),
-          React.createElement(Input, { type: 'search', 'aria-label': 'Filter pages', placeholder: 'Filter pages', value: search, onChange: event => { setSearch(event.target.value); setCollapsedPaths(new Set()) } })),
-        React.createElement(SidebarContent, { className: css.pageNavigation, role: 'navigation', 'aria-label': 'Artifacts' }, tree))),
+        React.createElement(NotebookShellSearch, { 'aria-label': 'Filter pages', placeholder: 'Filter pages', value: search, onChange: event => { setSearch(event.target.value); setFilteredCollapsedPaths(new Set()) } }),
+        React.createElement(NotebookShellNavigation, { 'aria-label': 'Artifacts', className: css.artifactTree },
+          React.createElement(SidebarMenu, null, React.createElement(SidebarMenuItem, null,
+            React.createElement(NotebookShellRow, { selected: !selected, icon: Home, leading: false, nativeButton: false, role: 'link', render: React.createElement('a', { href: makeHref(null), 'aria-current': !selected ? 'page' : undefined, onClick: event => {
+              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              onSelect(null)
+            } }) },
+              'Home'))),
+          tree),
+        sidebarOpen && <NotebookShellSidebarResizeHandle dragging={resize.dragging} {...resize.handleProps} />)),
     sidebarOpen ? React.createElement('button', { type: 'button', className: css.mobileScrim, 'aria-label': 'Close notebook sidebar overlay', onClick: () => requestSidebarOpenChange(false) }) : null,
     mainContent,
-    onToggleTools && React.createElement(CommandToolbar, { theme, onThemeChange, toolsVisible, onToggleTools }),
-    !sidebarOpen && selected?.kind === 'canvas' ? React.createElement(Button, {
-      variant: 'ghost', size: 'icon', className: css.reopenButton,
+    selected?.kind === 'canvas' && <div ref={setCanvasChromeHost} className={css.canvasChromeHost} />,
+    (showNotebook || showTools) && onToggleTools && React.createElement(CommandToolbar, { theme, onThemeChange, toolsVisible, onToggleTools, panelTrigger, flowTool }),
+    (selected?.kind === 'canvas' || !showNotebook) && viewSettings && <div className={css.portableViewSettings}>{viewSettings}</div>,
+    copyNotice && <span role="status" className="ds-sr-only">{copyNotice}</span>,
+    panel,
+    showNotebook && !sidebarOpen && selected?.kind === 'canvas' ? React.createElement(Button, {
+      variant: 'ghost', size: 'icon-sm', className: css.canvasSidebarToggle,
       ref: reopenRef,
       onClick: () => requestSidebarOpenChange(true), 'aria-label': 'Open notebook sidebar', title: 'Open sidebar',
-    }, React.createElement('span', { className: css.notebookIcon, 'aria-hidden': 'true' })) : null)
+    }, React.createElement(PanelLeft, { size: 17 })) : null)
 }

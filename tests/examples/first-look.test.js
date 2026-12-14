@@ -11,7 +11,7 @@ import { resolveNotebookAsset } from '../../src/core/runtime/resolver.js'
 import { resolveNotebookPath } from '../../src/core/artifacts/discovery.js'
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url))
-const fixtureRoot = path.join(repositoryRoot, 'examples/first-look/notebook')
+const fixtureRoot = path.join(repositoryRoot, 'tests/fixtures/first-look/notebook')
 
 function write(root, relative, contents) {
   const target = path.join(root, relative)
@@ -116,22 +116,23 @@ test('first-look fixture has unique artifacts and intentional, non-overlapping c
   }
 })
 
-test('example init creates a fresh working copy and refuses to overwrite existing work', t => {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'design-notebook-example-init-'))
+test('example init copies the self-contained Hyperbase notebook without overwriting', t => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'design-notebook-hyperbase-init-'))
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }))
   fs.mkdirSync(path.join(temp, 'bin'), { recursive: true })
-  fs.mkdirSync(path.join(temp, 'examples/first-look'), { recursive: true })
+  const source = path.join(repositoryRoot, 'examples/hyperbase/notebook')
+  const targetSource = path.join(temp, 'examples/hyperbase/notebook')
+  fs.mkdirSync(path.dirname(targetSource), { recursive: true })
   fs.copyFileSync(path.join(repositoryRoot, 'bin/instantiate-example-notebook.js'), path.join(temp, 'bin/instantiate-example-notebook.js'))
-  fs.cpSync(fixtureRoot, path.join(temp, 'examples/first-look/notebook'), { recursive: true })
-
+  fs.cpSync(source, targetSource, { recursive: true })
   const helper = path.join(temp, 'bin/instantiate-example-notebook.js')
   const created = spawnSync(process.execPath, [helper], { cwd: temp, encoding: 'utf8' })
   assert.equal(created.status, 0, created.stderr)
-  const workingCopy = path.join(temp, 'example-notebook')
-  assert.equal(fs.readFileSync(path.join(workingCopy, 'research/checkout-review.canvas/checkout-review.canvas.jsonl'), 'utf8'),
-    fs.readFileSync(path.join(fixtureRoot, 'research/checkout-review.canvas/checkout-review.canvas.jsonl'), 'utf8'))
-
-  const sentinel = path.join(workingCopy, 'keep-me.txt')
+  const copy = path.join(temp, 'example-notebook')
+  const canvas = 'design/Loopline/loopline-design-review.canvas/loopline-design-review.canvas.jsonl'
+  assert.equal(fs.readFileSync(path.join(copy, canvas), 'utf8'), fs.readFileSync(path.join(source, canvas), 'utf8'))
+  assert.ok(fs.existsSync(path.join(copy, 'backstage/runtime/bin/notebook.js')))
+  const sentinel = path.join(copy, 'keep-me.txt')
   fs.writeFileSync(sentinel, 'authored working copy')
   const refused = spawnSync(process.execPath, [helper], { cwd: temp, encoding: 'utf8' })
   assert.notEqual(refused.status, 0)

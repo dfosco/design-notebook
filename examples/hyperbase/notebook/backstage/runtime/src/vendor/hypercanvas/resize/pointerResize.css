@@ -1,0 +1,30 @@
+/* While a resize drag is active, the resize cursor applies everywhere the pointer goes, not only over the handle. */
+html:root[data-sb-resize-cursor="col-resize"],
+html:root[data-sb-resize-cursor="col-resize"] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+html:root[data-sb-resize-cursor="row-resize"],
+html:root[data-sb-resize-cursor="row-resize"] * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+html:root[data-sb-resize-cursor="ns-resize"],
+html:root[data-sb-resize-cursor="ns-resize"] * {
+  cursor: ns-resize !important;
+  user-select: none !important;
+}
+
+html:root[data-sb-resize-cursor="ew-resize"],
+html:root[data-sb-resize-cursor="ew-resize"] * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+
+html:root[data-sb-resize-cursor="nwse-resize"],
+html:root[data-sb-resize-cursor="nwse-resize"] * {
+  cursor: nwse-resize !important;
+  user-select: none !important;
+}
