@@ -74,7 +74,7 @@ function fixture() {
 
 function fixtureWithPrototype() {
   const root = fixture()
-  const sourcePrototype = path.resolve('examples/first-look/notebook/research/borrow-flow.prototype')
+  const sourcePrototype = path.resolve('tests/fixtures/first-look/notebook/research/borrow-flow.prototype')
   fs.cpSync(sourcePrototype, path.join(root, 'research/borrow-flow.prototype'), { recursive: true })
   return root
 }

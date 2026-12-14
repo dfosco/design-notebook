@@ -90,13 +90,11 @@ function itemView(document, item, baseURI, mode = 'static') {
 
     }
 
-    if (mode === 'local') {
+    if (localSrc) {
       const screenshotFallback = document.createElement('details');
       screenshotFallback.className = 'canvas-scene__site-screenshot-fallback';
       const summary = document.createElement('summary');
-      summary.textContent = localSrc
-        ? 'Fallback screenshot (embedded preview may be blocked or unavailable)'
-        : 'Reference screenshot';
+      summary.textContent = 'Fallback screenshot (embedded preview may be blocked or unavailable)';
       screenshotFallback.append(summary);
       if (src) {
         const image = document.createElement('img');

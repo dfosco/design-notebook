@@ -1,0 +1,16 @@
+{
+  "sidebarIgnored": [
+    "backstage/",
+    "publish/",
+    "data/",
+    "components/",
+    "config/",
+    "node_modules/",
+    ".*/",
+    "/vendor/",
+    "/public/",
+    "/src/",
+    "/dist/"
+  ],
+  "startPageId": "start-here"
+}

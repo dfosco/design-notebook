@@ -2,13 +2,17 @@ import fs from 'node:fs'
 import path from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { parseDocument } from 'yaml'
+import { buildDataIndex } from '@dfosco/statefully/vite'
 import { replayCanvas } from '../../canvas-format/index.js'
 
 export const ARTIFACT_DIRECTORY_SUFFIXES = Object.freeze({
   prototype: '.prototype',
   canvas: '.canvas',
   site: '.site',
+  component: '.component',
 })
+
+export const STORY_MODULE_SUFFIX = /\.stor(?:y|ies)\.[cm]?[jt]sx?$/i
 
 // Exclude only tool metadata, dependency stores and conventional generated output.
 // Names such as `prototypes`, `canvases`, and `sites` are ordinary content groups.
@@ -19,6 +23,7 @@ export const NOTEBOOK_INFRASTRUCTURE_DIRECTORIES = new Set([
   '.cache',
   '.next',
   '.turbo',
+  'backstage',
   'node_modules',
   'dist',
   'build',
@@ -197,7 +202,8 @@ function artifactShell(name, kind, relativePath, { wrappedDocument = false } = {
   const suffix = ARTIFACT_DIRECTORY_SUFFIXES[kind]
   const descriptorName = `${name}${suffix}.${kind === 'canvas' ? 'jsonl' : 'json'}`
   const documentPath = wrappedDocument ? `${relativePath}/${name}.doc.mdx` : relativePath
-  const descriptorPath = kind === 'doc' ? documentPath : `${relativePath}/${descriptorName}`
+  const descriptorPath = kind === 'doc' ? documentPath : kind === 'component'
+    ? `${relativePath}/.hypercanvas-artifact.json` : `${relativePath}/${descriptorName}`
   return {
     id: null,
     kind,
@@ -216,10 +222,54 @@ function artifactShell(name, kind, relativePath, { wrappedDocument = false } = {
   }
 }
 
+function discoverPrototypeFlows(directory, id, diagnostics) {
+  const files = []
+  function walk(folder) {
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      const file = path.join(folder, entry.name)
+      if (entry.isDirectory() && !NOTEBOOK_INFRASTRUCTURE_DIRECTORIES.has(entry.name)) walk(file)
+      else if (entry.isFile() && /\.(?:flow|scene)\.jsonc?$/i.test(entry.name)) {
+        files.push({ path: file, identityPath: `${id}/${path.relative(directory, file).split(path.sep).join('/')}`, scope: id })
+      }
+    }
+  }
+  walk(directory)
+  const result = buildDataIndex({ files, readFile: file => fs.readFileSync(file, 'utf8'), identityProfile: 'standalone' })
+  for (const issue of result.diagnostics) diagnostics.push(diagnostic(issue.code, issue.message, issue.file, { severity: 'warning' }))
+  return Object.entries(result.index.flows).filter(([, flow]) => !flow?._statefully?.private && flow?.meta?.draft !== true).map(([id, flow]) => ({
+    id,
+    title: typeof flow?.meta?.title === 'string' ? flow.meta.title : id.split('/').at(-1),
+  }))
+}
+
 function discoverOne(root, absolutePath, relativePath, name, kind, options) {
   const artifact = artifactShell(name, kind, relativePath, options)
   const diagnostics = artifact.diagnostics
   const absoluteDescriptorPath = path.join(root, ...artifact.descriptorPath.split('/'))
+  if (kind === 'component') {
+    const files = listEntries(absolutePath, relativePath, diagnostics)
+    artifact.storyPaths = files.filter(file => file.isFile() && !file.name.startsWith('.') && STORY_MODULE_SUFFIX.test(file.name))
+      .map(file => `${relativePath}/${file.name}`)
+    const marker = files.find(file => file.name === '.hypercanvas-artifact.json')
+    const identity = marker?.isFile()
+      ? readJsonDescriptor(absoluteDescriptorPath, artifact.descriptorPath, diagnostics)
+      : null
+    const validIdentity = identity?.formatVersion === 1 && identity.kind === kind
+      && typeof identity.id === 'string' && ID_PATTERN.test(identity.id)
+    if (identity && !validIdentity) {
+      diagnostics.push(diagnostic('INVALID_COMPONENT_IDENTITY', 'Component identity must provide formatVersion 1, kind "component", and a stable ID.', artifact.descriptorPath))
+    }
+    if (marker && !marker.isFile()) {
+      diagnostics.push(diagnostic('INVALID_COMPONENT_IDENTITY', 'Component identity must be a regular file.', artifact.descriptorPath))
+    }
+    if (!marker && !ID_PATTERN.test(name)) {
+      diagnostics.push(diagnostic('MISSING_OR_INVALID_ID', 'Component folder name must be a stable ID or have an identity marker.', relativePath))
+    }
+    artifact.id = validIdentity ? identity.id : ID_PATTERN.test(name) ? name : null
+    artifact.descriptor = identity
+    artifact.available = !diagnostics.some(item => item.severity === 'error')
+    return artifact
+  }
   let descriptor
   if (kind === 'doc') {
     descriptor = readDocFrontmatter(absoluteDescriptorPath, artifact.payloadPath, diagnostics)
@@ -250,6 +300,7 @@ function discoverOne(root, absolutePath, relativePath, name, kind, options) {
       diagnostics.push(diagnostic('INVALID_REFERENCES', 'references must be an array of stable artifact IDs.', artifact.descriptorPath, { field: 'references' }))
     }
     if (kind === 'prototype') {
+      artifact.flows = discoverPrototypeFlows(absolutePath, artifact.id, diagnostics)
       if (descriptor.runtime?.id !== PROTOTYPE_RUNTIME.id || descriptor.runtime?.version !== PROTOTYPE_RUNTIME.version) {
         diagnostics.push(diagnostic('UNSUPPORTED_PROTOTYPE_RUNTIME', `Prototype runtime must use ${PROTOTYPE_RUNTIME.id}@${PROTOTYPE_RUNTIME.version}.`, artifact.descriptorPath, { field: 'runtime' }))
       } else {

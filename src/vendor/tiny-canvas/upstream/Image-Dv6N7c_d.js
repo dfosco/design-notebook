@@ -2,6 +2,7 @@ import { jsxs as X, jsx as s, Fragment as nr } from "react/jsx-runtime";
 import { createContext as or, useCallback as be, isValidElement as Et, Children as Nt, useState as O, useRef as re, useEffect as de, useLayoutEffect as Qe, useMemo as Ke, cloneElement as ar, useId as xt, useContext as et } from "react";
 import { createPortal as ir } from "react-dom";
 import cr from "react-markdown";
+import remarkGfm from "remark-gfm";
 const We = or(null), sr = "tiny-canvas-pages";
 function He(e) {
   return e.length > 1 ? e.replace(/\/$/, "") : e;
@@ -262,6 +263,7 @@ function Qr({
   onSelectionChange: b,
   onReset: N,
   renderControls,
+  boardBackground,
   ...I
 }) {
   const [$, G] = O(null), [Z, we] = O("idle"), [Q, C] = O(qe), R = re(null), v = re(qe), B = re(0), V = re(null), K = re(null), D = mr({ reload: !0 });
@@ -406,7 +408,7 @@ function Qr({
             onPointerDown: (u) => {
               u.target === u.currentTarget && pe.selectBlock(null);
             },
-            children: Ne
+            children: [boardBackground, ...Ne]
           }
         ),
         renderControls ? renderControls({
@@ -1612,7 +1614,7 @@ const en = Ie(Ot), Yr = {
 function zt({ children: e, className: t }) {
   if (typeof e != "string")
     throw new TypeError("Markdown content must be a string.");
-  return /* @__PURE__ */ s("div", { className: t, children: /* @__PURE__ */ s(cr, { components: Yr, children: e }) });
+  return /* @__PURE__ */ s("div", { className: t, children: /* @__PURE__ */ s(cr, { components: Yr, remarkPlugins: [remarkGfm], children: e }) });
 }
 const Zr = /* @__PURE__ */ new Set([
   "yellow",

@@ -1,3 +1,5 @@
+> **Current example:** Run the portable Hyperbase notebook at `examples/hyperbase/notebook`. The historical first-look fixture is kept under `tests/fixtures/first-look/notebook`. See [the notebook schema](notebook-schema.md) for implemented/unsupported canvas events.
+
 # Notebook runtime, routes, and builds
 
 The first-look runtime is provided by this package. It uses Vite 7.3.7, React 19.2.3, and the exact prototype runtime declared by the artifact: `@dfosco/statefully@0.2.1`. A prototype descriptor with any other runtime ID or version is unavailable. Local preview and static build use the same pinned runtime and Statefully data index rules.
@@ -7,8 +9,8 @@ The first-look runtime is provided by this package. It uses Vite 7.3.7, React 19
 Run the lifecycle commands from the package checkout and pass the notebook content root:
 
 ```sh
-npm run dev -- ./examples/first-look/notebook --port 5173
-npm run build -- ./examples/first-look/notebook --out-dir dist --base /preview/branch/
+npm run dev -- ./examples/hyperbase/notebook --port 5173
+npm run build -- ./examples/hyperbase/notebook --out-dir dist --base /preview/branch/
 ```
 
 `dev` starts one Node/Vite server at the notebook root and displays the package-owned shell at the configured base root (`/` by default). Canonical artifact URLs are pathname routes: prototypes use `/<stable-id>`, canvases `/canvas/<stable-id>`, documents `/docs/<stable-id>`, and Sites `/sites/<stable-id>`. Named prototype views use their authored `views[].path` beneath `/<stable-id>`; a selected Site view uses `?view=<authored-view-id>`. IDs are encoded as single path segments and route identity is stable across folder moves. The shell is exported from `design-notebook/shell`; application code is not copied into notebook content. It loads the read-only graph at `/__notebook/graph`, canvas JSONL by stable artifact ID, and compiled MDX modules from the host. The same graph and loader callback shape can be supplied by a static publisher. The server sends a `design-notebook:refresh` custom websocket event after filesystem changes. Its payload includes a monotonic `revision`, changed notebook-relative `file`, current artifacts, and diagnostics. The shell re-reads the graph and reloads the selected payload when the graph changes. The filesystem watcher only observes and refreshes content; local geometry persistence is a separate, narrowly scoped endpoint described below.

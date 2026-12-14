@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect, useId, useMemo, useRef } f
 import { materializeCanvas } from '../../canvas-renderer/index.js'
 import { renderScene } from '../../vendor/tiny-canvas/index.js'
 import { documentCanvasScene } from './render-scene.js'
+import { DocumentPage } from '../../vendor/hypercanvas/Document/DocumentPage.jsx'
 import './style.css'
 
 const DocumentContext = createContext(null)
@@ -191,11 +192,8 @@ export function CanvasWidget({ type, id, props = {} }) {
 export function Document({ Content, artifact, artifacts, mode = 'local', baseUrl, resolveArtifact, resolveAsset, onDiagnostic, className = '' }) {
   const context = useMemo(() => ({ artifact, artifacts, mode, baseUrl, resolveArtifact, resolveAsset, onDiagnostic }), [artifact, artifacts, mode, baseUrl, resolveArtifact, resolveAsset, onDiagnostic])
   if (!Content) return unavailable(`Document ${artifact?.title ?? ''} has no compiled MDX module.`)
-  return React.createElement('article', {
-    className: `doc-renderer ${className}`.trim(),
-    'data-document-id': artifact?.id ?? '',
-    'data-render-mode': mode,
-  }, React.createElement(DocumentContext.Provider, { value: context }, React.createElement(Content, { components: { Prototype, Site, Image, CanvasWidget } })))
+  return React.createElement(DocumentPage, { documentId: artifact?.id, mode, workspace: true, className: `doc-renderer ${className}`.trim() },
+    React.createElement(DocumentContext.Provider, { value: context }, React.createElement(Content, { components: { Prototype, Site, Image, CanvasWidget } })))
 }
 
 export const DOCS_IMPORT_PATH = 'design-notebook/docs'

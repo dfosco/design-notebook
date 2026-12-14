@@ -2,6 +2,7 @@ import { prototypeRouteParts } from './resolver.js'
 
 const RESERVED_ROOTS = new Set([
   'canvas',
+  'components',
   'docs',
   'sites',
   '__notebook',
@@ -67,11 +68,19 @@ function withBase(routePath, base) {
   return `${prefixFor(base)}${routePath}` || '/'
 }
 
-function prototypePath(artifact, view) {
+function prototypeRouteFolder(artifact) {
+  const folder = artifact.folderPath?.split('/').at(-1)
+  return /^[a-z0-9][a-z0-9-]*\.prototype$/.test(folder ?? '') ? folder : null
+}
+
+function prototypePath(artifact, view, legacy = false) {
   const id = idSegment(artifact.id)
-  if (!view) return `/${id}`
+  const folder = legacy ? null : prototypeRouteFolder(artifact)
+  const slug = folder && /^prototype-[a-f0-9]{20}$/.test(artifact.id) ? folder.slice(0, -'.prototype'.length) : id
+  if (!view) return `/${slug}`
   const { segments, suffix } = prototypeRouteParts(view)
-  return `/${id}${segments.length ? `/${segments.join('/')}` : ''}${suffix}`
+  if (folder && segments[0] === folder) segments.shift()
+  return `/${slug}${segments.length ? `/${segments.join('/')}` : ''}${suffix}`
 }
 
 /** Build the canonical public shell path for an artifact and optional named view. */
@@ -103,6 +112,9 @@ export function buildArtifactPath(artifact, { base = '/', viewId } = {}) {
   } else if (artifact.kind === 'doc') {
     if (hasView) throw new TypeError('Document artifacts do not have public named views.')
     routePath = `/docs/${id}`
+  } else if (artifact.kind === 'component') {
+    if (hasView) throw new TypeError('Component artifacts do not have public named views.')
+    routePath = `/components/${id}`
   } else {
     throw new TypeError(`Unsupported artifact kind: ${String(artifact.kind)}`)
   }
@@ -130,12 +142,12 @@ function routeEntries(artifacts, base, diagnostics = []) {
 
   for (const artifact of Array.isArray(artifacts) ? artifacts : []) {
     try {
-      const id = idSegment(artifact?.id)
-      if (!['prototype', 'canvas', 'doc', 'site'].includes(artifact?.kind)) {
+      idSegment(artifact?.id)
+      if (!['prototype', 'canvas', 'doc', 'site', 'component'].includes(artifact?.kind)) {
         diagnostics.push(diagnostic('UNSUPPORTED_ARTIFACT_ROUTE_KIND', `Artifact "${artifact?.id ?? ''}" has no public route for kind "${artifact?.kind ?? ''}".`, { artifactId: artifact?.id }))
         continue
       }
-      if (artifact.kind === 'prototype' && RESERVED_ROOTS.has(decodeURIComponent(id).toLowerCase())) {
+      if (artifact.kind === 'prototype' && RESERVED_ROOTS.has(prototypePath(artifact, null).slice(1).toLowerCase())) {
         diagnostics.push(diagnostic('RESERVED_ARTIFACT_ROUTE_PREFIX', `Prototype ID "${artifact.id}" uses a reserved public route prefix.`, { artifactId: artifact.id }))
       }
       add(artifact, null, withBase(buildArtifactPath(artifact, { base }), '/'))
@@ -181,6 +193,12 @@ function routeEntries(artifacts, base, diagnostics = []) {
       artifactIds: [...new Set(matches.map(match => match.artifact.id))],
     }))
   }
+  // Old generated links remain readable, but never take precedence over a canonical route.
+  for (const entry of [...entries]) {
+    if (entry.artifact.kind !== 'prototype') continue
+    const alias = withBase(prototypePath(entry.artifact, entry.view, true), base)
+    if (alias !== entry.path && !byPath.has(alias)) entries.push({ ...entry, path: alias })
+  }
   return entries
 }
 
@@ -194,6 +212,9 @@ export function diagnoseArtifactRoutes(artifacts, { base = '/' } = {}) {
 /** Parse a public artifact route, including read-only legacy ?artifact links. */
 export function parseArtifactPath(location, { artifacts = [], base = '/' } = {}) {
   const url = urlInput(location)
+  for (const key of ['hideUI', 'removeUI', 'showTools']) {
+    if (url.searchParams.has(key)) url.searchParams.delete(key)
+  }
   const localPath = stripBase(url.pathname, base)
   if (localPath === null) return { status: 'not-found', diagnostics: [] }
 
@@ -239,6 +260,9 @@ export function parseArtifactPath(location, { artifacts = [], base = '/' } = {})
     return { status: 'invalid', ...(matches.length === 1 ? { artifact: matches[0] } : {}), diagnostics: [...routeDiagnostics, diagnostic('INVALID_VIEW_ID', 'viewId must be a non-empty authored view ID.')] }
   }
 
+  const flow = url.searchParams.get('flow')
+  const withoutFlow = new URL(url)
+  withoutFlow.searchParams.delete('flow')
   const candidates = entries.filter(entry => {
     const parsed = new URL(entry.path, 'https://design-notebook.invalid')
     if (parsed.pathname !== requestPathname) return false
@@ -251,7 +275,8 @@ export function parseArtifactPath(location, { artifacts = [], base = '/' } = {})
     // request can still resolve the path/query to its authored view and the
     // returned canonicalPath restores the fragment; browser parsing with an
     // explicit fragment remains exact.
-    return parsed.search === url.search && (!url.hash || parsed.hash === url.hash)
+    const matchesFlow = flow && entry.artifact.kind === 'prototype' && entry.artifact.flows?.some(item => item.id === flow)
+    return (parsed.search === url.search || (matchesFlow && parsed.search === withoutFlow.search)) && (!url.hash || parsed.hash === url.hash)
   })
   const uniqueCandidates = candidates.filter((candidate, index) => candidates.findIndex(other => other.artifact === candidate.artifact && other.view?.id === candidate.view?.id) === index)
   if (!uniqueCandidates.length) {
@@ -270,11 +295,15 @@ export function parseArtifactPath(location, { artifacts = [], base = '/' } = {})
   if (reservedPrototypeRoute) return { status: 'invalid', artifact: match.artifact, view: match.view, diagnostics: routeDiagnostics }
   const duplicateViewId = routeDiagnostics.find(item => item.code === 'DUPLICATE_ARTIFACT_VIEW_ID' && item.artifactId === match.artifact.id && item.viewId === match.view?.id)
   if (duplicateViewId) return { status: 'invalid', artifact: match.artifact, view: match.view, diagnostics: routeDiagnostics }
+  const canonical = new URL(match.canonicalPath, 'https://design-notebook.invalid')
+  const flowId = match.artifact.kind === 'prototype' && match.artifact.flows?.some(item => item.id === flow) ? flow : undefined
+  if (flowId) canonical.searchParams.set('flow', flowId)
   return {
     status: 'matched',
     artifact: match.artifact,
     view: match.view,
-    canonicalPath: match.canonicalPath,
+    flowId,
+    canonicalPath: flowId ? `${canonical.pathname}${canonical.search}${canonical.hash}` : match.canonicalPath,
     diagnostics: routeDiagnostics,
   }
 }

@@ -1,3 +1,5 @@
+> **Compatibility:** Hypercanvas's persisted canvas v2 event contract is broader than the currently supported portable replay subset. This file describes the original portable contract; consult [notebook schema](notebook-schema.md#5-canvas-event-log) before importing app-edited canvases.
+
 # Canvas JSONL format, first-look subset
 
 The canvas is a direct-edit JSONL file at `name.canvas/name.canvas.jsonl`. Each non-empty line is one JSON event, replayed in file order. Writers are editors or agents changing the file itself. The reader does not append, rewrite, repair, compact, or persist changes. There is no canvas mutation API or authoring command-line interface.

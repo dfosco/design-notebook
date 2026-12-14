@@ -10,6 +10,7 @@ export {
   createNotebookRuntime,
   NOTEBOOK_RUNTIME_REFRESH_EVENT,
   createPrototypeRouteBinding,
+  currentPrototypeRouteBase,
   prototypeRouteBasePath,
 } from './src/core/runtime/index.js'
 export { publishNotebook } from './src/core/publisher/index.js'

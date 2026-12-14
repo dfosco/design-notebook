@@ -1,0 +1,55 @@
+---
+formatVersion: 1
+id: loopline-vision
+title: Design vision
+---
+
+import { Prototype } from 'design-notebook/docs'
+
+# Loopline Signup
+
+**Growth and marketing / Concept design**
+
+Turn qualified visitors into activated trial users while making the value of the product clear before registration.
+
+## Product direction
+
+A shorter mobile brand panel and explicit trial promise reduce friction without hiding useful product context. This is a design hypothesis, not a measured result.
+
+## Primary experience
+
+<Prototype artifactId="loopline-signup" viewId="empty" />
+
+## A different state
+
+<Prototype artifactId="loopline-signup" viewId="invalid" />
+
+## Narrow-screen and dark-mode review
+
+<Prototype artifactId="loopline-signup" viewId="success" width={390} frameThemeOverride="dark" />
+
+## Edge state
+
+<Prototype artifactId="loopline-signup" viewId="submitting" />
+
+## Component detail
+
+<Prototype artifactId="loopline-signup" viewId="form" width={460} />
+
+## Planning
+
+### LOOP-01 · Form validation
+
+- [ ] Reject invalid email and passwords under eight characters; provide specific feedback before submission.
+
+### LOOP-02 · Campaign experiment
+
+- [ ] Compare the default headline with an acquisition-specific headline using existing knobs. Measure completed signup, not clicks alone.
+
+### LOOP-03 · Confirmation and recovery
+
+- [ ] Show a distinct submitting state and confirmation; do not send real credentials or signup requests.
+
+## Validation
+
+Review the associated canvas with design and engineering. Use sample data only. Test the primary action, keyboard navigation, the 390px viewport, and both color modes. Record observations before converting draft work into issues.

@@ -1,7 +1,9 @@
-import type { ArtifactDiagnostic, ArtifactKind, DiscoveredArtifact, NotebookDiscovery } from '../../../index.js'
+import type { ArtifactDiagnostic, ArtifactKind, DiscoveredArtifact, NotebookDiscovery, NotebookEntry } from '../../../index.js'
 
 export interface NotebookShellProps {
   graph: NotebookDiscovery | null
+  sidebarEntries?: NotebookEntry[]
+  stories?: { aliases: string[]; load: () => Promise<Record<string, unknown>> }[]
   error?: string | null
   mode?: 'local' | 'static'
   baseUrl?: string

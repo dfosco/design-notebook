@@ -7,8 +7,8 @@ The shared chrome primitives in this directory are vendored from `@dfosco/hyperc
 | Vendored path | Upstream path | Upstream SHA-256 |
 | --- | --- | --- |
 | `chrome/ui/sidebar.jsx` | `packages/storyboard/src/internals/chrome/ui/sidebar.jsx` | `3e63ee8f92854f53c218e824df6991c80e313c547355d04bd3315f7f160eca0a` |
-| `chrome/ui/button.jsx` | `packages/storyboard/src/internals/chrome/ui/button.jsx` | `afce189123a23c3afa28253a0b3df8a6c6dbd85430ced3abd8e016aa463e79f8` |
-| `chrome/ui/input.jsx` | `packages/storyboard/src/internals/chrome/ui/input.jsx` | `3a28d391a03e685977614772d7bafe71949f7f7a6c1b37f0245ef7cf3c1ac210` |
+| `chrome/ui/button.jsx` | `packages/storyboard/src/internals/chrome/ui/button.jsx` | Checked against the current checkout at build time |
+| `chrome/ui/input.jsx` | `packages/storyboard/src/internals/chrome/ui/input.jsx` | Checked against the current checkout at build time |
 | `chrome/ui/separator.jsx` | `packages/storyboard/src/internals/chrome/ui/separator.jsx` | `cf39735596b056e775b1f2896ea0bd292022126038b85de257e90d365ee40202` |
 | `chrome/ui/sheet.jsx` | `packages/storyboard/src/internals/chrome/ui/sheet.jsx` | `ed22ad805f268c43940bfe622fe54638afa0c7fc84651b65823b326a247baa0b` |
 | `chrome/ui/skeleton.jsx` | `packages/storyboard/src/internals/chrome/ui/skeleton.jsx` | `3f162f12a93026beeee2c969b509c7330884947d7d52837ab46bfb11581dc2f7` |
@@ -28,11 +28,15 @@ The refreshed presentation uses these sources under `packages/storyboard/src/int
 
 | Upstream source | SHA-256 | Notebook adaptation |
 | --- | --- | --- |
-| `NotebookShellPresentation/NotebookShellPresentation.jsx` | `9f9be4491939638b8eb59ed2df71bbc8baded9424659420921e76a6694a98a2b` | `NotebookShell/NotebookChrome.jsx` retains the sidebar/header/filter/tree, artifact topbar, and mobile drawer structure, with canonical browser routes and history. |
-| `CanvasToolsPresentation/CanvasToolsPresentation.jsx` | `50efaeb9c81911120323c57727c8482b748a20af103c2c5742f88c131f71e260` | `CanvasToolsPresentation/CanvasToolsPresentation.jsx` retains the rounded toolbar primitives, using Base UI controls in the `ds-*` namespace. |
+| `NotebookShellPresentation/NotebookShellPresentation.jsx` | Checked against the current checkout at build time | `NotebookShell/ShellPresentation.jsx` contains generated copies of the shared frame, sidebar, header, search, navigation, row, footer, and topbar exports. `NotebookChrome.jsx` supplies portable data and navigation. Regenerate with `node scripts/vendor-notebook-shell-presentation.mjs` from the Hypercanvas repository. |
+| `CanvasToolsPresentation/CanvasToolsPresentation.jsx` | Checked against the current checkout at build time | The full presentation module is generated for both portable toolbars. Their adapters choose which tools the portable runtime can execute. |
+| `NotebookHome/NotebookHomePresentation.jsx`, `Document/DocumentPage.jsx`, `canvas/CanvasHeaderPresentation.jsx` | Checked against the current checkout at build time | Generated Home catalog, document frame, and canvas title/header, with their canonical styles. Portable adapters supply data and read-only behavior. |
+| `SidePanelHeader/SidePanelHeader.jsx` and `src/core/ui/{DockedPanel,ShellTabs}` | Checked against the current checkout at build time | Generated app panel host and titlebar, with browser-safe imports. The portable inspector supplies artifact information and notebook diagnostics in either dock. |
 | `notebook/NotebookViewer/NotebookViewer.jsx` | `76ba56390333cbcefc2cb076d09a524b229ccfce091b6a7ce32d18eb513e90ba` | The package supplies browser-safe actions and does not import the desktop host. |
 
-The notebook preserves the discovered mixed folder tree and uses its own notebook identity and view controls. The floating notebook toolbar offers theme and toolbar visibility; the canvas toolbar offers zoom, reset, and fit. The adapter omits the command palette and desktop-only tools, including notebook editing and storage actions.
+The notebook preserves the discovered mixed folder tree and uses its own notebook identity and view controls. The floating notebook toolbar offers the inspector, theme and toolbar visibility; the canvas toolbar offers zoom, reset, and fit. The adapter omits the command palette and desktop-only tools, including notebook editing and storage actions.
+
+The generated light and dark shell palette declarations come from the app's Tailwind theme. Portable content theme selectors remain separate from the shell palette.
 
 Canvas pages use the static title treatment instead of the artifact topbar, with the vendored zoom toolbar wired to Tiny Canvas controls.
 

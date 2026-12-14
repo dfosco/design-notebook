@@ -1,0 +1,15 @@
+{
+  "route": "/StartupSignup",
+  "meta": {
+    "title": "Empty form (default route)",
+    "description": "Root route default; mirrors the initial blank Loopline signup form",
+    "author": "dfosco"
+  },
+  "signup": {
+    "fullName": "",
+    "email": "",
+    "company": "",
+    "password": "",
+    "agreedToTerms": false
+  }
+}

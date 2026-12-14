@@ -23,9 +23,21 @@ export function prototypeRouteBasePath(id, { mode = 'local', base = '/', baseIsP
   throw new TypeError('mode must be "local" or "static".')
 }
 
+/** Read the current prototype mount, independent of its client-side view or deploy prefix. */
+export function currentPrototypeRouteBase(targetWindow = globalThis.window) {
+  const pathname = targetWindow?.location?.pathname
+  if (typeof pathname !== 'string' || !pathname.startsWith('/') || pathname.startsWith('//')) {
+    throw new TypeError('A browser Window is required to infer the prototype mount.')
+  }
+  return targetWindow.document?.querySelector('meta[name="design-notebook-prototype-base"]')?.content
+    ?? pathname.match(/^\/__notebook\/prototypes\/[^/]+(?=\/|$)/)?.[0]
+    ?? '/'
+}
+
 /** Create the read-only browser location binding expected by Statefully's PrototypeProvider. */
-export function createPrototypeRouteBinding({ basePath, window: targetWindow = globalThis.window } = {}) {
+export function createPrototypeRouteBinding({ window: targetWindow = globalThis.window, basePath } = {}) {
   if (!targetWindow?.location || !targetWindow?.history) throw new TypeError('A browser Window is required.')
+  basePath ??= currentPrototypeRouteBase(targetWindow)
   if (typeof basePath !== 'string' || !basePath.startsWith('/') || basePath.startsWith('//')) {
     throw new TypeError('basePath must be an absolute same-origin route prefix.')
   }

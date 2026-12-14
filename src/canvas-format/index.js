@@ -5,14 +5,14 @@ const FIRST_LOOK_EVENTS = new Set([
   "widget_updated",
   "widget_moved",
   "widget_removed",
+  "connector_added",
+  "connector_removed",
+  "connectors_replaced",
 ]);
 const KNOWN_BUT_UNSUPPORTED_EVENTS = new Set([
   "settings_updated",
   "source_updated",
   "widgets_replaced",
-  "connector_added",
-  "connector_removed",
-  "connectors_replaced",
   "connector_waypoints_set",
   "connector_waypoints_cleared",
   "connector_updated",
@@ -76,6 +76,13 @@ function eventError(event) {
       return null;
     case "widget_added":
       return widgetError(event.widget);
+    case "connector_added":
+      return connectorError(event.connector);
+    case "connector_removed":
+      return nonEmpty(event.connector?.id ?? event.connectorId) ? null : "connector_removed requires a connector ID";
+    case "connectors_replaced":
+      return event.connectors == null || (Array.isArray(event.connectors) && !event.connectors.some(connectorError))
+        ? null : "connectors_replaced.connectors must contain valid connector records";
     case "widget_updated":
       if (!nonEmpty(event.widgetId)) return "widgetId must be a non-empty string";
       if (!isRecord(event.props)) return "props must be an object";
@@ -255,6 +262,18 @@ export function replayCanvas(sourceText) {
         }
         break;
       }
+      case "connector_added":
+        if (connectors.some(connector => connector.id === value.connector.id)) applyError = `Duplicate connector ID: ${value.connector.id}`;
+        else connectors.push(value.connector);
+        break;
+      case "connector_removed": {
+        const index = connectors.findIndex(connector => connector.id === (value.connector?.id ?? value.connectorId));
+        if (index >= 0) connectors.splice(index, 1);
+        break;
+      }
+      case "connectors_replaced":
+        connectors.splice(0, connectors.length, ...(value.connectors ?? []));
+        break;
       case "widget_updated": {
         const widget = widgets.find((candidate) => candidate.id === value.widgetId);
         if (!widget) applyError = `Cannot update missing widget: ${value.widgetId}`;

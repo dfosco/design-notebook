@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "Workshop signup",
+    "author": "Hypercanvas Publish"
+  },
+  "signup": {
+    "fullName": "Morgan Rivera",
+    "email": "morgan@example.com",
+    "company": "Workshop Studio",
+    "agreedToTerms": true
+  }
+}

@@ -1,0 +1,16 @@
+/* Publish asks for extra room between its title and the first provider tab. Hyper Agent keeps the tighter gap. */
+.titleGap { margin-inline-end: 12px; }
+
+/* A sub-page has no tabs, so its breadcrumb heading may use the nav width the tab strip would take. The override is
+   written as h2.class so it beats ShellTabs' default heading cap. */
+h2.breadcrumbHeading { max-width: 100%; }
+
+/* Breadcrumb in the titlebar: "Title › Sub-page". The title crumb is a plain button when it can go back.
+   The sub-page keeps its full name; when the nav is tight, the title crumb gives way first. */
+.crumbs { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 6px; white-space: nowrap; }
+.crumbParent { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.crumbBack { padding: 0; border: 0; border-radius: 3px; background: none; color: var(--ds-color-muted-foreground); font: inherit; cursor: pointer; }
+.crumbBack:hover { color: inherit; text-decoration: underline; }
+.crumbBack:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.crumbSeparator { flex: 0 0 auto; color: var(--ds-color-muted-foreground); }
+.crumbCurrent { flex: 0 0 auto; }

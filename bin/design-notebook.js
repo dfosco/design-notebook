@@ -68,6 +68,7 @@ async function build(options) {
     root: built.root,
     outputRoot: built.outDir,
     base: built.base,
+    configRoot: options.configRoot,
     graph: built.graph,
     prototypeResults: built.prototypes,
   })
@@ -83,8 +84,8 @@ async function build(options) {
   if (!result.success || built.prototypes.some(prototype => prototype.diagnostics?.length) || built.diagnostics.some(item => item.severity === 'error')) process.exitCode = 1
 }
 
-export async function main(argv = process.argv.slice(2)) {
-  const options = argumentsOf(argv)
+export async function main(argv = process.argv.slice(2), { configRoot } = {}) {
+  const options = { ...argumentsOf(argv), configRoot }
   if (options.help || !options.command || options.command === 'help') {
     console.log(help())
     return

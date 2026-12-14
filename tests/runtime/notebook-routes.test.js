@@ -78,7 +78,7 @@ test('diagnostics ignore the first view alias at root and report genuine route c
 })
 
 test('actual starter default prototype route is not diagnosed as a collision', () => {
-  const graph = discoverNotebook(new URL('../../examples/first-look/notebook', import.meta.url).pathname)
+  const graph = discoverNotebook(new URL('../../tests/fixtures/first-look/notebook', import.meta.url).pathname)
   const artifact = graph.artifacts.find(item => item.kind === 'prototype' && item.id === 'borrow-flow')
   assert.ok(artifact)
   const diagnostics = diagnoseArtifactRoutes(graph.artifacts)

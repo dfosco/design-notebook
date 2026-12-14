@@ -1,0 +1,27 @@
+name: Portable notebook qualification
+
+on:
+  push:
+    branches:
+      - main
+      - sync-hyperbase-portable-runtime-2026-12-14
+  pull_request:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Check copied notebook is independently runnable
+        working-directory: examples/hyperbase/notebook
+        run: |
+          npm ci
+          npx notebook build --base /preview/

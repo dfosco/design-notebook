@@ -12,6 +12,10 @@ import { compileDocument } from '../docs/index.js'
 import { discoverNotebook, resolveNotebookPath, NOTEBOOK_INFRASTRUCTURE_DIRECTORIES } from '../artifacts/discovery.js'
 import { replayCanvas } from '../../canvas-format/index.js'
 import { buildArtifactPath, diagnoseArtifactRoutes, normalizeRouteBase, parseArtifactPath } from '../runtime/notebook-routes.js'
+import { resolveNotebookArtifact } from '../runtime/resolver.js'
+import { notebookStartPageId, notebookThemeVariables, projectSidebarEntries } from '../runtime/sidebar.js'
+import { storyModuleId, storyModules, storyModulesPlugin } from '../runtime/story-modules.js'
+import { externalPreviewKinds, externalPreviewProps, isPublicHttpUrl } from '../../canvas-renderer/external-preview.js'
 
 const require = createRequire(import.meta.url)
 const PUBLISHER_MANIFEST = '.design-notebook-publisher-manifest.json'
@@ -68,27 +72,14 @@ function validateOutputRoot(root, outputRoot) {
   if (canonicalOutput === root || isWithin(canonicalOutput, root)) throw new Error('Static output cannot be the notebook root or one of its ancestors.')
   if (isWithin(root, canonicalOutput)) {
     const relative = path.relative(root, canonicalOutput)
-    const first = relative.split(path.sep)[0]
-    if (!['dist', 'build', 'out'].includes(first)) throw new Error(`Static output inside the notebook must use dist, build, or out; received ${relative}.`)
+    const [first, child] = relative.split(path.sep)
+    if (!['dist', 'build', 'out'].includes(first) && !(first === 'backstage' && child === 'dist')) throw new Error(`Static output inside the notebook must use dist, build, out, or backstage/dist; received ${relative}.`)
   }
   if (fs.existsSync(outputRoot) && fs.lstatSync(outputRoot).isSymbolicLink()) throw new Error(`Static output cannot be a symbolic link: ${outputRoot}`)
 }
 
 function hashFile(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
-}
-
-function isPublicHttpUrl(value) {
-  if (typeof value !== 'string' || !value.trim()) return false
-  try {
-    const url = new URL(value)
-    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) return false
-    const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '')
-    if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.local') || hostname === '0.0.0.0' || hostname === '::1' || hostname.startsWith('127.') || hostname.startsWith('::ffff:7f')) return false
-    return true
-  } catch {
-    return false
-  }
 }
 
 function safePublicDiagnostic(item, root) {
@@ -182,7 +173,11 @@ function projectGraph(graph, additionalDiagnostics, root) {
       views: artifact.kind === 'site' ? descriptor.views ?? [] : (artifact.views ?? []).map(view => ({ id: view.id, title: view.title, path: view.path })),
       diagnostics,
     }
-    if (artifact.kind === 'prototype') item.runtime = { id: '@dfosco/statefully', version: '0.2.1' }
+    if (artifact.kind === 'prototype') {
+      item.runtime = { id: '@dfosco/statefully', version: '0.2.1' }
+      item.flows = (artifact.flows ?? []).map(({ id, title }) => ({ id, title: sanitizeDisplayText(title) }))
+    }
+    if (artifact.kind === 'component') item.storyPaths = artifact.storyPaths ?? []
     projected.set(artifact, item)
   }
   function projectEntry(entry) {
@@ -222,7 +217,7 @@ function unsafeStaticReference(reference) {
   return reference.startsWith('/') || /^[A-Za-z]:[\\/]/.test(reference) || reference.includes('\\')
 }
 
-function canvasRenderableProps(widget, artifact, diagnostics) {
+function canvasRenderableProps(widget, artifact, diagnostics, graph, base) {
   const source = widget?.props && typeof widget.props === 'object' && !Array.isArray(widget.props) ? widget.props : {}
   const props = {}
   const copy = keys => {
@@ -230,6 +225,7 @@ function canvasRenderableProps(widget, artifact, diagnostics) {
   }
   const dimensions = ['width', 'height']
   if (['text', 'sticky-note', 'note'].includes(widget?.type)) copy(['text', ...dimensions])
+  else if (['markdown', 'mark'].includes(widget?.type)) copy(['markdown', 'content', 'text', ...dimensions])
   else if (widget?.type === 'image') {
     copy(['src', 'alt', ...dimensions])
     if (unsafeStaticReference(props.src)) {
@@ -239,14 +235,25 @@ function canvasRenderableProps(widget, artifact, diagnostics) {
   } else if (widget?.type === 'prototype' || widget?.type === 'site') {
     copy(['artifactId', 'viewId', ...dimensions])
     if (widget.type === 'prototype' && ['light', 'dark', 'system'].includes(source.frameThemeOverride)) props.frameThemeOverride = source.frameThemeOverride
-    if (typeof source.artifactId !== 'string' && typeof source.src === 'string' && !unsafeStaticReference(source.src)) props.src = source.src
-    else if (typeof source.artifactId !== 'string' && typeof source.src === 'string' && unsafeStaticReference(source.src)) {
-      diagnostics.push(diagnostic('LOCAL_OR_INVALID_ARTIFACT_REFERENCE_EXCLUDED', 'A local or invalid artifact reference was excluded from the published canvas snapshot.', artifact, { input: artifact.descriptorPath }))
+    if (typeof source.artifactId !== 'string' && typeof source.src === 'string') {
+      if (!unsafeStaticReference(source.src)) props.src = source.src
+      else if (widget.type === 'prototype' && source.artifactId == null && source.src.startsWith('/')) {
+        const result = resolveNotebookArtifact(graph, source.src, { kind: 'prototype', mode: 'static', base, viewId: source.viewId, legacyPrototypeSrc: true })
+        if (result.available) props.src = source.src
+        else diagnostics.push(diagnostic(result.diagnostics[0].code, `Legacy prototype source for widget ${widget.id} could not be resolved and was excluded from the published snapshot.`, artifact, { input: artifact.descriptorPath }))
+      } else {
+        diagnostics.push(diagnostic('LOCAL_OR_INVALID_ARTIFACT_REFERENCE_EXCLUDED', 'A local or invalid artifact reference was excluded from the published canvas snapshot.', artifact, { input: artifact.descriptorPath }))
+      }
     }
     if (typeof source.artifactId === 'string' && unsafeStaticReference(source.artifactId)) {
       diagnostics.push(diagnostic('LOCAL_OR_INVALID_ARTIFACT_REFERENCE_EXCLUDED', 'A local or invalid artifact reference was excluded from the published canvas snapshot.', artifact, { input: artifact.descriptorPath }))
       delete props.artifactId
     }
+  } else if (externalPreviewKinds.has(widget?.type)) {
+    copy(dimensions)
+    Object.assign(props, externalPreviewProps(widget.type, source))
+  } else if (widget?.type === 'story' || widget?.type === 'component-set') {
+    copy(['storyId', widget.type === 'story' ? 'exportName' : 'selected', ...dimensions])
   } else {
     copy(['fallback', ...dimensions])
     if (props.fallback !== undefined) {
@@ -265,7 +272,7 @@ function canvasRenderableProps(widget, artifact, diagnostics) {
   return props
 }
 
-function publishedCanvasSnapshot(replay, artifact, diagnostics) {
+function publishedCanvasSnapshot(replay, artifact, diagnostics, graph, base) {
   if (replay.status !== 'complete') return null
   const state = replay.state ?? {}
   const header = { event: 'canvas_created', formatVersion: 1, canvasId: replay.canvasId }
@@ -279,16 +286,18 @@ function publishedCanvasSnapshot(replay, artifact, diagnostics) {
   if (replay.records?.length > 1) {
     diagnostics.push(diagnostic('CANVAS_EVENT_HISTORY_EXCLUDED', 'Only final rendered widget state is published; source event history is excluded.', artifact, { severity: 'info', input: artifact.descriptorPath }))
   }
-  if (state.sources?.length || state.connectors?.length) {
-    diagnostics.push(diagnostic('CANVAS_NON_RENDERED_RECORDS_EXCLUDED', 'Canvas sources, connectors, and event history are not included in static output.', artifact, { severity: 'info', input: artifact.descriptorPath }))
+  if (state.sources?.length) {
+    diagnostics.push(diagnostic('CANVAS_NON_RENDERED_RECORDS_EXCLUDED', 'Canvas sources are not included in static output.', artifact, { severity: 'info', input: artifact.descriptorPath }))
   }
   const widgets = (state.widgets ?? []).map(widget => ({
     id: widget.id,
     ...(typeof widget.type === 'string' ? { type: widget.type } : {}),
     ...(widget.position && typeof widget.position === 'object' ? { position: Object.fromEntries(['x', 'y'].filter(key => Number.isFinite(widget.position[key])).map(key => [key, widget.position[key]])) } : {}),
-    props: canvasRenderableProps(widget, artifact, diagnostics),
+    props: canvasRenderableProps(widget, artifact, diagnostics, graph, base),
   }))
-  return `${JSON.stringify({ ...header, widgets })}\n`
+  const endpoint = ({ widgetId, anchor }) => ({ widgetId, ...(typeof anchor === 'string' ? { anchor } : {}) })
+  const connectors = (state.connectors ?? []).map(({ id, start, end }) => ({ id, start: endpoint(start), end: endpoint(end) }))
+  return `${JSON.stringify({ ...header, widgets, connectors })}\n`
 }
 
 function isPublishableRelativeAsset(reference) {
@@ -547,12 +556,13 @@ function staticEntryPlugin(entrySource, documentModules) {
   }
 }
 
-function makeStaticEntry(graph, base, assetPaths, documentModules, documentById, canvasById, customCss) {
+function makeStaticEntry(graph, sidebarEntries, base, assetPaths, documentModules, documentById, canvasById, customCss) {
   const imports = [
     `import React from 'react'`,
     `import { createRoot } from 'react-dom/client'`,
     `import { NotebookShell } from 'design-notebook/shell'`,
     `import { createStaticNotebookResolvers } from 'design-notebook:publisher-browser-resolver'`,
+    `import stories from ${JSON.stringify(storyModuleId)}`,
   ]
   const docImports = []
   for (let index = 0; index < documentModules.length; index += 1) {
@@ -572,18 +582,18 @@ function makeStaticEntry(graph, base, assetPaths, documentModules, documentById,
     `const loadCanvas = async artifact => { const filename = canvasById[artifact.id]; if (!filename) throw new Error('Canvas payload is unavailable.'); const response = await fetch(new URL(filename, baseUrl), { cache: 'no-store' }); if (!response.ok) throw new Error('Unable to load canvas ' + artifact.id + ' (' + response.status + ').'); return response.text() }`,
     `const loadDocument = async artifact => documents[artifact.id] ?? null`,
     `const reportDiagnostic = item => { if (item?.severity === 'error') console.error('[Design Notebook]', item.message ?? item.code, item); else console.warn('[Design Notebook]', item?.message ?? item?.code ?? item) }`,
-    `createRoot(document.getElementById('design-notebook-root')).render(React.createElement(NotebookShell, { graph, mode: 'static', routeBase: base, baseUrl, resolveArtifact: resolvers.resolveArtifact, resolveAsset: resolvers.resolveAsset, loadCanvas, loadDocument, customCssUrl: ${customCss ? `new URL(${JSON.stringify(customCss)}, baseUrl).href` : 'undefined'}, onDiagnostic: reportDiagnostic }))`,
+    `createRoot(document.getElementById('design-notebook-root')).render(React.createElement(NotebookShell, { graph, stories, sidebarEntries: ${JSON.stringify(sidebarEntries)}, mode: 'static', routeBase: base, baseUrl, resolveArtifact: resolvers.resolveArtifact, resolveAsset: resolvers.resolveAsset, loadCanvas, loadDocument, customCssUrl: ${customCss ? `new URL(${JSON.stringify(customCss)}, baseUrl).href` : 'undefined'}, onDiagnostic: reportDiagnostic }))`,
   ].join('\n')
   return source
 }
 
-async function buildShellBundle(stageRoot, outputDirectory, source, documentModules, base) {
+async function buildShellBundle(stageRoot, outputDirectory, source, documentModules, base, stories) {
   const entryPlugin = staticEntryPlugin(source, documentModules)
   await viteBuild({
     root: stageRoot,
     configFile: false,
     base,
-    plugins: [aliasPlugin(), ...notebookShellStylesPlugins(), entryPlugin, react()],
+    plugins: [aliasPlugin(), ...notebookShellStylesPlugins(), entryPlugin, storyModulesPlugin(() => stories), react()],
     resolve: { alias: Object.fromEntries(ALIASES), dedupe: ['react', 'react-dom'] },
     build: {
       outDir: outputDirectory,
@@ -680,7 +690,7 @@ export function staticRouteTargets(graph, base, routeDiagnostics) {
  * Assemble a static viewer after buildNotebook has emitted prototype routes.
  * This function never invokes the prototype build and never deploys or publishes.
  */
-export async function publishNotebook({ root, outputRoot, base = '/', graph: suppliedGraph, prototypeResults = [] } = {}) {
+export async function publishNotebook({ root, configRoot = root, outputRoot, base = '/', graph: suppliedGraph, prototypeResults = [] } = {}) {
   if (typeof root !== 'string' || !root) throw new TypeError('root is required.')
   if (typeof outputRoot !== 'string' || !outputRoot) throw new TypeError('outputRoot is required.')
   const notebookRoot = fs.realpathSync.native(path.resolve(root))
@@ -695,9 +705,14 @@ export async function publishNotebook({ root, outputRoot, base = '/', graph: sup
   const canvasById = {}
   const documentModules = []
   const documentById = []
+  const referencedStories = new Set()
+  const componentStoryPaths = new Set()
 
   checkPrototypeResults(graph, prototypeResults, output, extraDiagnostics)
   for (const artifact of graph.artifacts ?? []) {
+    if (artifact.kind === 'component' && artifact.available !== false) {
+      for (const storyPath of artifact.storyPaths ?? []) componentStoryPaths.add(storyPath)
+    }
     if (artifact.kind === 'canvas' && artifact.available !== false) {
       const bytes = readSourceFile(notebookRoot, artifact.descriptorPath, artifact, 'canvas JSONL', extraDiagnostics)
       if (bytes) {
@@ -706,13 +721,16 @@ export async function publishNotebook({ root, outputRoot, base = '/', graph: sup
         for (const issue of replay.diagnostics) {
           if (issue.severity === 'error' || issue.severity === 'warning') extraDiagnostics.push(diagnostic(`CANVAS_${issue.code.replaceAll('-', '_').toUpperCase()}`, issue.message, artifact, { severity: issue.severity, line: issue.line, input: artifact.descriptorPath }))
         }
-        const snapshot = publishedCanvasSnapshot(replay, artifact, extraDiagnostics)
+        const snapshot = publishedCanvasSnapshot(replay, artifact, extraDiagnostics, graph, normalizedBase)
         if (snapshot !== null) {
           const outputPath = normalizeOutputPath(`notebook-data/canvases/${encodeURIComponent(artifact.id)}.jsonl`)
           stagedFiles.set(outputPath, Buffer.from(snapshot))
           canvasById[artifact.id] = outputPath
           for (const placement of replay.placements) {
             if (placement.kind === 'image') collectAsset(notebookRoot, artifact, placement.data?.src, artifact.folderPath, stagedFiles, assetPaths, extraDiagnostics, 'canvas image')
+            if (['story', 'component-set'].includes(placement.kind) && typeof placement.data.storyId === 'string') {
+              referencedStories.add(placement.data.storyId.trim().replace(/^\.\//, ''))
+            }
           }
         }
       }
@@ -747,12 +765,14 @@ export async function publishNotebook({ root, outputRoot, base = '/', graph: sup
   const routeTargets = staticRouteTargets(graph, normalizedBase, routeDiagnostics)
   extraDiagnostics.push(...routeDiagnostics, ...routeTargets.diagnostics)
 
-  const finalGraph = projectGraph(graph, extraDiagnostics, notebookRoot)
-  const entrySource = makeStaticEntry(finalGraph, normalizedBase, assetPaths, documentModules, documentById, canvasById, customCss)
+  const resolvedConfigRoot = fs.realpathSync.native(path.resolve(configRoot))
+  const finalGraph = { ...projectGraph(graph, extraDiagnostics, notebookRoot), startPageId: notebookStartPageId(resolvedConfigRoot), themeVariables: notebookThemeVariables(resolvedConfigRoot) }
+  const sidebarEntries = projectSidebarEntries(finalGraph.entries, resolvedConfigRoot)
+  const entrySource = makeStaticEntry(finalGraph, sidebarEntries, normalizedBase, assetPaths, documentModules, documentById, canvasById, customCss)
   const stageRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'design-notebook-publisher-'))
   const stageOutput = path.join(stageRoot, 'dist')
   try {
-    await buildShellBundle(stageRoot, stageOutput, entrySource, documentModules, normalizedBase)
+    await buildShellBundle(stageRoot, stageOutput, entrySource, documentModules, normalizedBase, storyModules(notebookRoot, referencedStories, componentStoryPaths))
     for (const relative of filesBelow(stageOutput)) {
       const outputPath = normalizeOutputPath(relative)
       stagedFiles.set(outputPath, fs.readFileSync(path.join(stageOutput, ...relative.split('/'))))

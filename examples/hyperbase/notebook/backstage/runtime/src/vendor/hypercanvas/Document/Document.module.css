@@ -1,0 +1,25 @@
+.document { box-sizing: border-box; width: min(100%, 960px); margin: 0 auto; padding: 40px 32px 96px; color: var(--ds-color-foreground, #202124); font-size: var(--ds-text-base, 1rem); line-height: 1.65; overflow-wrap: anywhere; }
+.workspace { width: min(100%, 1080px); }
+.workspace > :first-child { margin-block-start: 0; }
+.document h1, .document h2, .document h3 { line-height: 1.25; }
+.document img { max-width: 100%; height: auto; }
+.document figure { margin: 24px 0; }
+.document pre { overflow-x: auto; padding: 16px; background: var(--ds-color-background-muted, #f4f4f4); }
+.document table { border-collapse: collapse; width: 100%; }
+.document th, .document td { border: 1px solid #8886; padding: 8px; }
+.document a { color: var(--ds-color-foreground-accent, #0969da); }
+.embed { width: 100%; min-width: 0; }
+.previewSurface { width: 100%; min-width: 0; overflow: hidden; border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); }
+.previewSurface iframe, .expandedFrame { display: block; width: 100%; height: clamp(220px, 45vw, 420px); border: 0; }
+.expandedFrame { height: 100%; }
+.previewSurface img { display: block; width: 100%; max-height: 480px; object-fit: contain; }
+.unavailable { padding: 12px 16px; background: var(--ds-color-background-muted, #8881); border: 1px solid #8886; border-radius: 6px; }
+.widgetEmbed { min-width: 0; width: 100%; }
+.embedActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.embedAction { gap: 6px; font-size: 12px; line-height: 16px; text-decoration: none; }
+.document .embedAction { color: var(--ds-color-foreground); }
+.copyNotice { color: var(--ds-color-foreground-muted); font-size: 12px; line-height: 16px; }
+@media (max-width: 600px) { .document { padding: 24px 16px 64px; } }
+
+.document :global([data-doc-width=half]) { box-sizing: border-box; width: calc(50% - 12px); display: inline-block; vertical-align: top; margin-right: 12px; }
+@media (max-width: 640px) { .document :global([data-doc-width=half]) { width: 100%; margin-right: 0; } }
