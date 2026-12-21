@@ -2,8 +2,6 @@
 
 A portable, file-first notebook for product design. Collect working prototypes, canvas reviews, MDX documents, component stories, and external Sites in an ordinary directory. Work on those files with your editor or agent. Run the same viewer locally or publish a static copy, without requiring the Hypercanvas desktop app.
 
-**This repository's reference implementation is synchronized with the standalone runtime bundled in [dfosco/hyperbase](https://github.com/dfosco/hyperbase).** The bundled Hyperbase example replaces the former first-look starter.
-
 ## Try the complete example
 
 From a clone of this repository:
