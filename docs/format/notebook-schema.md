@@ -148,3 +148,7 @@ Reference source:
 - `dfosco/hypercanvas/packages/storyboard/src/core/canvas/canvas-document.schema.json`
 - `dfosco/hyperbase/backstage/runtime/src/core/artifacts/discovery.js`
 - `dfosco/hyperbase/backstage/runtime/src/canvas-format/index.js`
+
+## Frame source widget
+
+The additive [Frame v1 contract](frame.md) defines the common source and render metadata for iframe, HTML and React widgets. It is the normative shared placement payload for the forthcoming Canvas MDX schema; existing event-log and viewer adapters remain compatible during migration.

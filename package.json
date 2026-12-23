@@ -42,7 +42,19 @@
       "types": "./src/client/shell/index.d.ts",
       "import": "./src/client/shell/index.js"
     },
-    "./schemas/*": "./schemas/artifacts/*"
+    "./schemas/*": "./schemas/artifacts/*",
+    "./frame": {
+      "types": "./src/frame/index.d.ts",
+      "import": "./src/frame/index.js"
+    },
+    "./frame/react": {
+      "types": "./src/frame/react.d.ts",
+      "import": "./src/frame/react.js"
+    },
+    "./frame/dom": "./src/frame/dom.js",
+    "./schemas/frame/v1": "./schemas/frame/v1.schema.json",
+    "./frame/fixtures": "./schemas/frame/conformance.json",
+    "./schemas/canvas/frame-widget-v1": "./schemas/canvas/frame-widget-v1.schema.json"
   },
   "files": [
     "index.js",
@@ -75,7 +87,8 @@
     "skills/notebook-sites/SKILL.md",
     "examples/hyperbase/notebook/",
     "docs/format/notebook-schema.md",
-    "docs/migration/hyperbase-sync.md"
+    "docs/migration/hyperbase-sync.md",
+    "src/frame/"
   ],
   "scripts": {
     "test": "node --test",
