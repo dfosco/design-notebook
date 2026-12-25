@@ -9,7 +9,7 @@ function Markup({ html, title }) {
     node.replaceChildren(inertMarkup(node.ownerDocument, html))
     return () => node.replaceChildren()
   }, [html])
-  return h('div', { ref, 'aria-label': title })
+  return React.createElement('div', { ref, 'aria-label': title })
 }
 /** Portable Frame surface: only the host can supply resolved URLs, renderers and policy. */
 export function Frame({ frame, src, children, renderIframe, iframeProps = {} }) {
