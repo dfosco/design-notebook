@@ -1,8 +1,9 @@
+import '../primer-css.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { computeCanvasBoardGeometry, InteractiveCanvas, logicalGeometryFromBlockStyle, resizeGeometryByKeyboard } from '../../src/vendor/tiny-canvas/interactive.js'
+const { computeCanvasBoardGeometry, InteractiveCanvas, logicalGeometryFromBlockStyle, resizeGeometryByKeyboard } = await import('../../src/vendor/tiny-canvas/interactive.js')
 
 test('board geometry includes negative and beyond-default authored item bounds', () => {
   const board = computeCanvasBoardGeometry([

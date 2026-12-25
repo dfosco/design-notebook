@@ -42,7 +42,24 @@
       "types": "./src/client/shell/index.d.ts",
       "import": "./src/client/shell/index.js"
     },
-    "./schemas/*": "./schemas/artifacts/*"
+    "./shell/slots": {
+      "types": "./src/client/shell/slots.d.ts",
+      "import": "./src/client/shell/slots.js"
+    },
+    "./schemas/shell/slots-v1": "./schemas/shell/slots-v1.schema.json",
+    "./schemas/*": "./schemas/artifacts/*",
+    "./frame": {
+      "types": "./src/frame/index.d.ts",
+      "import": "./src/frame/index.js"
+    },
+    "./frame/react": {
+      "types": "./src/frame/react.d.ts",
+      "import": "./src/frame/react.js"
+    },
+    "./frame/dom": "./src/frame/dom.js",
+    "./schemas/frame/v1": "./schemas/frame/v1.schema.json",
+    "./frame/fixtures": "./schemas/frame/conformance.json",
+    "./schemas/canvas/frame-widget-v1": "./schemas/canvas/frame-widget-v1.schema.json"
   },
   "files": [
     "index.js",
@@ -73,7 +90,8 @@
     "skills/notebook-canvases/SKILL.md",
     "skills/notebook-docs/SKILL.md",
     "skills/notebook-prototypes/SKILL.md",
-    "skills/notebook-sites/SKILL.md"
+    "skills/notebook-sites/SKILL.md",
+    "src/frame/"
   ],
   "scripts": {
     "test": "node --test",

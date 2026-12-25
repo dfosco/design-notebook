@@ -42,6 +42,11 @@
       "types": "./src/client/shell/index.d.ts",
       "import": "./src/client/shell/index.js"
     },
+    "./shell/slots": {
+      "types": "./src/client/shell/slots.d.ts",
+      "import": "./src/client/shell/slots.js"
+    },
+    "./schemas/shell/slots-v1": "./schemas/shell/slots-v1.schema.json",
     "./schemas/*": "./schemas/artifacts/*",
     "./frame": {
       "types": "./src/frame/index.d.ts",

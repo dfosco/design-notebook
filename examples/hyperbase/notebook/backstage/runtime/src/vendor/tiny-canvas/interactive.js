@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Block, Canvas, Frame, Image, Mark, Note } from './upstream/tiny-canvas.js'
+import { Block, Canvas, Frame as CanvasFrame, Image, Mark, Note } from './upstream/tiny-canvas.js'
+import { Frame } from '../../frame/react.js'
 import { StoryPreview } from '../../client/shell/story-preview.js'
 import { externalPreviewKinds } from '../../canvas-renderer/external-preview.js'
 
@@ -68,10 +69,10 @@ function siteContent(item, mode) {
   let sameOrigin = false
   try { sameOrigin = new URL(item.localSrc, globalThis.location?.href).origin === globalThis.location?.origin } catch {}
   const children = []
-  if (local) children.push(h('iframe', {
-    key: 'frame', className: 'canvas-scene__site-frame', src: item.localSrc,
-    title: item.title || `Site ${item.id}`, loading: 'lazy', referrerPolicy: 'no-referrer',
-    sandbox: `allow-scripts allow-forms allow-popups${sameOrigin ? ' allow-same-origin' : ''}`,
+  if (local) children.push(h(Frame, {
+    key: 'frame', src: item.localSrc,
+    frame: { version: 1, title: item.title || `Site ${item.id}`, source: { kind: 'artifact', artifactKind: 'site', artifactId: item.id }, renderMode: 'iframe' },
+    iframeProps: { className: 'canvas-scene__site-frame', sandbox: `allow-scripts allow-forms allow-popups${sameOrigin ? ' allow-same-origin' : ''}` },
   }))
   const screenshot = item.src
     ? h('img', { src: item.src, alt: item.title || '', loading: 'lazy', decoding: 'async' })
@@ -185,7 +186,8 @@ function ExternalPreview({ item }) {
     h('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer' }, label),
     !figma && h('small', null, [github ? 'GitHub' : url.hostname, item.github?.kind, item.github?.state].filter(Boolean).join(' · ')),
     !figma && item.description && h('p', null, item.description),
-    figma && h('iframe', { src: url.href, title: item.title || 'Figma preview', loading: 'lazy', referrerPolicy: 'no-referrer', sandbox: 'allow-scripts allow-same-origin allow-popups', allowFullScreen: true }))
+    figma && h(Frame, { frame: { version: 1, title: item.title || 'Figma preview', renderMode: 'iframe', source: { kind: 'url', url: item.url, provider: 'figma' } },
+      iframeProps: { sandbox: 'allow-scripts allow-same-origin allow-popups', allowFullScreen: true } }))
 }
 
 function widgetElement(item, geometry, origin, mode, onCommit) {
@@ -227,21 +229,28 @@ function widgetElement(item, geometry, origin, mode, onCommit) {
     persistSize: false,
     onSizeCommit: resized,
   })
+  if (item.kind === 'frame' && item.frame && (item.frame.renderMode !== 'iframe' || item.frame.source.kind === 'url')) return notebookResizableBlock(
+    common, geometry, resized, h(Frame, { frame: item.frame, src: item.src, iframeProps: { style: { width: '100%', height: '100%', border: 0 } } }), 'tc-resizable-block',
+  )
   if (item.kind === 'frame' && item.src) return h(Frame, {
+    frame: item.frame ?? { version: 1, title: item.title || `Canvas frame ${item.id}`, renderMode: 'iframe', source: { kind: 'artifact', artifactKind: 'prototype', artifactId: item.id } },
+    src: item.src,
+    renderIframe: url => h(CanvasFrame, {
     ...common,
-    route: item.src,
+    route: url,
     title: item.title || `Canvas frame ${item.id}`,
     width: geometry.width,
     height: geometry.height,
     snapshot: item.snapshot || undefined,
     persistSize: false,
     onSizeCommit: resized,
+    }),
   })
   if (item.kind === 'site') return notebookResizableBlock(
     common, geometry, resized, siteContent(item, mode), 'tc-resizable-block',
   )
   if (item.kind === 'story' || item.kind === 'component-set') return notebookResizableBlock(
-    common, geometry, resized, h(StoryPreview, { item }), 'tc-resizable-block',
+    common, geometry, resized, h(Frame, { frame: item.frame ?? { version: 1, title: item.title || item.storyId || 'Component', renderMode: 'react', source: { kind: 'story', storyId: item.storyId, ...(item.exportName ? { exportName: item.exportName } : {}), collection: item.kind === 'component-set' } } }, h(StoryPreview, { item })), 'tc-resizable-block',
   )
   if (externalPreviewKinds.has(item.kind)) return notebookResizableBlock(
     common, geometry, resized, h(ExternalPreview, { item }), 'tc-resizable-block',
@@ -425,7 +434,7 @@ export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', s
         onPointerDown: event => {
           if (event.target === event.currentTarget) event.currentTarget.focus({ preventScroll: true })
         },
-      }, ...items.map(item => widgetElement(item, item.geometry, board.origin, mode, commit))),
+      }, React.Children.toArray(items.map(item => widgetElement(item, item.geometry, board.origin, mode, commit)))),
       showTitle && scene.title ? h('h1', { className: 'notebook-shell__canvas-title' }, scene.title) : null,
       !renderControls && h('button', {
         type: 'button',
