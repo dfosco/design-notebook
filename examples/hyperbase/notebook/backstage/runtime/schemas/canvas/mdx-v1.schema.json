@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://design-notebook.dev/schemas/canvas/mdx-v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "canvasId", "scope", "state"],
+  "properties": {
+    "version": {"const": 1},
+    "canvasId": {"$ref": "#/$defs/id"},
+    "scope": {"enum": ["authoring", "public"]},
+    "state": {
+      "type": "object",
+      "properties": {
+        "canvasId": {"$ref": "#/$defs/id"},
+        "title": {"type": "string"},
+        "width": {"$ref": "#/$defs/size"},
+        "height": {"$ref": "#/$defs/size"},
+        "scroll": {
+          "type": "object", "required": ["axis"],
+          "properties": {"axis": {"enum": ["both", "vertical", "horizontal", "none"]}}
+        },
+        "sources": {"type": ["array", "null"]},
+        "widgets": {"type": "array", "items": {"$ref": "#/$defs/widget"}},
+        "connectors": {"type": "array", "items": {"$ref": "#/$defs/connector"}},
+        "event": false, "timestamp": false, "formatVersion": false, "required": false
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1},
+    "size": {"type": "number", "minimum": 0},
+    "widget": {
+      "type": "object", "required": ["id", "type"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "type": {"$ref": "#/$defs/id"},
+        "props": {"type": ["object", "null"]},
+        "width": {"$ref": "#/$defs/size"},
+        "height": {"$ref": "#/$defs/size"},
+        "position": {
+          "type": "object", "required": ["x", "y"],
+          "properties": {"x": {"type": "number"}, "y": {"type": "number"}}
+        }
+      }
+    },
+    "endpoint": {
+      "type": "object", "required": ["widgetId"],
+      "properties": {"widgetId": {"$ref": "#/$defs/id"}}
+    },
+    "connector": {
+      "type": "object", "required": ["id", "start", "end"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "start": {"$ref": "#/$defs/endpoint"},
+        "end": {"$ref": "#/$defs/endpoint"}
+      }
+    }
+  }
+}
