@@ -59,7 +59,13 @@
     "./frame/dom": "./src/frame/dom.js",
     "./schemas/frame/v1": "./schemas/frame/v1.schema.json",
     "./frame/fixtures": "./schemas/frame/conformance.json",
-    "./schemas/canvas/frame-widget-v1": "./schemas/canvas/frame-widget-v1.schema.json"
+    "./schemas/canvas/frame-widget-v1": "./schemas/canvas/frame-widget-v1.schema.json",
+    "./runtime/statefully": "./src/core/runtime/statefully.js",
+    "./frame/extensions": "./src/frame/extensions.js",
+    "./shell/contributions": "./src/client/shell/contributions.js",
+    "./shell/composition": "./src/client/shell/composition.js",
+    "./schemas/shell/contributions-v1": "./schemas/shell/contributions-v1.schema.json",
+    "./schemas/shell/navigation-v1": "./schemas/shell/navigation-v1.schema.json"
   },
   "files": [
     "index.js",
