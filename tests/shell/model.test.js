@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { artifactForSelection, artifactViews, canvasFitTransform, canvasViewBounds, firstArtifactSelection, selectionHref } from '../../src/client/shell/model.js'
+import { artifactForSelection, artifactViews, canvasFitTransform, canvasViewBounds, selectionHref } from '../../src/client/shell/model.js'
 import { parseArtifactPath } from '../../src/core/runtime/notebook-routes.js'
 
 test('shell links delegate canonical paths to the shared route helper', () => {
@@ -42,10 +42,13 @@ test('shell route parsing resolves exact paths and legacy links without view fal
   assert.equal(parseArtifactPath('/preview/__notebook/prototypes/prototype-one', options).status, 'not-found')
 })
 
-test('tree default selection and artifact lookup retain stable IDs after path changes', () => {
+test('canonical selection and artifact lookup retain stable IDs after path changes', () => {
   const moved = { id: 'kept-id', kind: 'doc', path: 'renamed/notes.doc.mdx' }
   const entries = [{ type: 'group', name: 'renamed', path: 'renamed', children: [{ type: 'artifact', artifact: moved }] }]
-  const selection = firstArtifactSelection(entries)
+  const artifact = entries[0].children[0].artifact
+  const graph = { artifacts: [artifact] }
+  const route = parseArtifactPath(selectionHref(graph, '/', { artifactId: artifact.id }), graph)
+  const selection = { artifactId: route.artifact.id }
   assert.deepEqual(selection, { artifactId: 'kept-id' })
   assert.equal(artifactForSelection({ artifacts: [{ ...moved, path: 'other/place.doc.mdx' }] }, selection).id, 'kept-id')
   assert.equal(artifactForSelection({ artifacts: [] }, selection), null)

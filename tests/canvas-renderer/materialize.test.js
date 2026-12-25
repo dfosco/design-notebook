@@ -325,16 +325,22 @@ test('reports unsupported replay features, partial replay and unavailable refere
     JSON.stringify({ event: 'canvas_created', formatVersion: 1, canvasId: 'partial', sources: [{ id: 'source' }], connectors: [{ id: 'edge', start: { widgetId: 'a' }, end: { widgetId: 'b' } }], widgets: [
       { id: 'prototype', type: 'prototype', position: { x: -20, y: -10 }, props: { width: 100, height: 80, src: 'missing' } },
     ] }),
-    JSON.stringify({ event: 'connector_added', connector: { id: 'later' } }),
+    JSON.stringify({ event: 'connector_updated', connector: { id: 'edge' } }),
   ].join('\n')
   const result = materializeCanvas(source, { resolveArtifact: () => null })
   assert.equal(result.status, 'partial')
   assert.deepEqual(result.scene.items[0].geometry, { x: -20, y: -10, width: 100, height: 80 })
   assert.ok(result.diagnostics.some(item => item.code === 'unsupported-event'))
   assert.ok(result.diagnostics.some(item => item.code === 'unsupported-header-sources'))
-  assert.ok(result.diagnostics.some(item => item.code === 'unsupported-header-connectors'))
+  assert.deepEqual(result.scene.connectors, [{ id: 'edge', start: { widgetId: 'a' }, end: { widgetId: 'b' } }])
+  assert.ok(!result.diagnostics.some(item => item.code === 'unsupported-header-connectors'))
   assert.ok(result.diagnostics.some(item => item.code === 'unavailable-prototype'))
-  assert.ok(result.scene.notices.length >= 4)
+  assert.equal(result.scene.notices.length, 3)
+  const malformed = materializeCanvas(source.split('\n')[0] + '\n' +
+    JSON.stringify({ event: 'connector_added', connector: { id: 'later' } }))
+  assert.equal(malformed.status, 'partial')
+  assert.ok(malformed.diagnostics.some(item => item.code === 'invalid-event'))
+  assert.deepEqual(malformed.scene.connectors, result.scene.connectors)
 })
 
 test('rejects invalid rendering modes and keeps unknown widget types visible', () => {

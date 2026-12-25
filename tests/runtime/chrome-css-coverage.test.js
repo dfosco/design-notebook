@@ -16,7 +16,8 @@ test('packaged chrome CSS covers every utility in the vendored source closure', 
     extension: path.extname(file).slice(1),
   })))
   const stylesheetPath = path.join(packageRoot, 'src/vendor/hypercanvas/generated/tailwind.css')
-  const stylesheet = postcss.parse(fs.readFileSync(stylesheetPath, 'utf8'), { from: stylesheetPath })
+  const gridPath = path.join(packageRoot, 'src/vendor/hypercanvas/NotebookShell/NotebookGrid.css')
+  const stylesheet = postcss.parse([stylesheetPath, gridPath].map(file => fs.readFileSync(file, 'utf8')).join('\n'))
   const emittedClasses = new Set()
   stylesheet.walkRules(rule => {
     selectorParser(selectors => selectors.walkClasses(node => emittedClasses.add(node.value)))

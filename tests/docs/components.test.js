@@ -25,7 +25,7 @@ test('document canvas scenes preserve local and static rendering modes when resi
   assert.deepEqual(statik.items[0].geometry, { x: 0, y: 0, width: 1280, height: 720 })
 })
 
-test('document components preserve source order, full-width wrapper, and unavailable reference output', async () => {
+test('document components preserve source order, responsive wrapper, and unavailable reference output', async () => {
   const server = await createServer({
     configFile: false,
     appType: 'custom',
@@ -69,8 +69,10 @@ test('document components preserve source order, full-width wrapper, and unavail
       { reference: 'missing-prototype', kind: 'prototype', viewId: 'explicit-view' },
       { reference: 'missing-site', kind: 'site', viewId: 'missing-view' },
     ])
-    assert.match(css, /\.doc-renderer[\s\S]*?width:\s*100%/)
-    assert.match(css, /overflow-x:\s*hidden/)
+    const pageCss = await readFile(new URL('../../src/vendor/hypercanvas/Document/Document.module.css', import.meta.url), 'utf8')
+    assert.match(pageCss, /\.workspace\s*\{[^}]*width:\s*min\(100%, 1080px\)/)
+    assert.match(pageCss, /\.document pre\s*\{[^}]*overflow-x:\s*auto/)
+    assert.match(css, /\.doc-widget\s*\{[^}]*overflow:\s*hidden/)
     assert.match(css, /\.doc-widget[\s\S]*?max-width:\s*100%/)
     assert.doesNotMatch(css, /width:\s*\d+px/)
   } finally {
