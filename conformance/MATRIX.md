@@ -47,3 +47,23 @@ same edited copies. Compare bytes, unknown fields, routes, public exports
 and user-visible behavior against the baseline. Restore previous pins and
 keep the current defaults on any failure. The previous column proves route
 behavior only. Full rollback and independently built server checks remain open.
+
+## Additional qualification evidence
+
+The browser adapter passed 19 of 19 Frame cases in Chromium 158.0.8127.0
+on Linux. The reference source was e3492ab678309f639b00bc8d34c898b321341b6d.
+The load event was real and the error event was dispatched by the harness.
+The Hypercanvas and Hyperbase portable checks use the 0.1.0 runner and fixtures
+pinned at eee60e0ec3ed2516220b7946221317416b351336.
+
+Hypercanvas 781dbbb54c804ac8613549125b5e47ab359bdce6 passed 9 portable routes,
+2 MDX reads, 1 native navigation case and 4 host replay and recovery cases.
+Hyperbase 8e86fa5713e2e8934294c514d9ac70121e375fd9 passed 9 portable routes.
+The Hypercanvas check-dn-rollback script compared both v1 extension fixtures
+before and after save using the previous HC reader above and the candidate
+reader. Both passed. No historical binary was run.
+
+Distribution remains blocked. The example canvas renderer differs from the
+package renderer at the original 7214844 baseline. The new contracts do not
+replace either renderer. Desktop Frame adapters and full notebook lifecycle
+tests still require qualification.

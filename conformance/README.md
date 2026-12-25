@@ -62,3 +62,20 @@ working directory. Omit --contracts to require all methods including extras.
 The synthetic broken adapter deliberately returns a private field. From DN,
 `node conformance/cli.mjs --adapter ./conformance/adapters/broken.mjs --contracts projection`
 must return 1, identifying the fixture, contract, version and unexpected field.
+
+## Browser Frame qualification
+
+From a trusted checkout serve the repository root on loopback. In a separate
+Playwright harness, pass a fresh Page and the root URL with trailing slash.
+The harness supplies the browser, so the portable runner has no browser dependency.
+
+```js
+import { checkBrowserFrames } from './conformance/browser-frames.mjs'
+const report = await checkBrowserFrames(page, 'http://127.0.0.1:8080/')
+console.log(JSON.stringify(report))
+if (!report.ok) process.exitCode = 1
+```
+
+This checks validation, DOM elements, sandbox attributes, a real local iframe
+load, fallback text and cleanup. The error event is synthetic. No external
+Frame URL is mounted. Test native widget adapters separately.
