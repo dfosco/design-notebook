@@ -2,6 +2,29 @@
 
 Proposed implementation. Baseline [412115d](https://github.com/dfosco/design-notebook/tree/412115d89b6963db49d90c7ecb6510ed9ab9c219). The public package must work from a clean install in an ordinary notebook. Keep the existing design-notebook/shell entry point and the default appearance.
 
+## Governing architecture · 25 December 2026
+
+The latest architecture split takes precedence over earlier design proposals. This document supplies component detail. Its numbered work items are groups of tasks, never merge units. Each PR must be independently releasable with the same UX, controls, defaults, files, API, CLI, events and lifecycle. Only measured performance and stability improvements may change. Characterize current behavior, add inactive code, qualify on identical fixtures, switch one area or adapter, then remove superseded code separately. No feature or visibility changes hidden in the refactor.
+
+### Boundaries
+
+- Design Notebook owns the shared Notebook Renderer, its inner Notebook Shell (the proposed MetaShell), default components, portable schema, Frame, pure models, adapter interfaces and conformance fixtures. It has no application API dependency. Reuse existing exports `./frame`, `./frame/react`, `./frame/dom`, `./schemas/frame/v1`, `./schemas/canvas/frame-widget-v1` and `./frame/fixtures`.
+- The outer App Shell manages native lifecycle, switching, global preferences, connection bootstrap and recovery. It injects a scoped client and mounts/disposes the renderer. The application renderer supplies server adapters, tabs and tool contributions. Authoritative operations live in the independent server. No renderer imports server code or performs privileged file writes. Vite supplies modules, assets and HMR.
+- Supply mode, host context and capabilities independently. Resolve contribution IDs, ordering, replacement and state centrally. Keep callback implementations in the typed registry. No product-name checks. Presentation availability never grants authorization.
+
+| Context | Compatibility requirements |
+| --- | --- |
+| Published static | Keep navigation, pan/zoom, interactive prototypes, Frame controls and existing viewer behavior. No durable writes or desktop-only actions. Empty slots collapse without introducing a layout change during extraction. |
+| Existing standalone local | Preserve current geometry editing by default, including revision checks, failures and reload behavior. Keep the existing local/static input contract via a compatibility adapter. Do not silently map local to read-only static or treat a Vite endpoint as a full server. |
+| Server connected | Use the server client for canonical operations. Resolve available, read-only, unsupported, unauthorized or temporarily unavailable capabilities per action. Host presence separately controls native contributions. |
+| Server disconnected | Stay in server mode. Preserve content and selection, reflect temporary unavailability, reconnect and resync by revision. Never fall through to a local writer or automatically retry mutations. |
+
+### Execution order
+
+P0 captures baselines for each distribution. P1 defines mount, dispose, adapter and contribution types without switching behavior. P2 supplies independent server and bootstrap wiring. P3 supplies authoritative revisions and event projections. P4 can prepare portable contracts in parallel, then qualify the renderer, individual Frame families and individual shell slots against their dependencies. P5 owns job and agent execution. P6 qualifies Hyperbase, blank, demo and legacy notebooks, then switches pinned distribution sources separately from cleanup. P7 is optional. No native backend change is required.
+
+Treat new layout files, default bottom panels, changed visibility, new animation behavior and revised canvas formats as separate proposals. Keep examples and galleries isolated. No new required file, user setting, package installation or server endpoint follows from this component catalog. Each cut records baseline and candidate, commands and results, remaining qualification and rollback. Stacked testing supplements individual qualification.
+
 ## Architecture
 
 Design Notebook owns the default implementation of every region, interaction primitive and state surface. A notebook can provide a layout recipe. A trusted application can replace individual components, add registered actions and supply state adapters. The same recipe works in local and static mode subject to available capabilities. Default components must be fully usable independently, including panels and tabs that start hidden. The headless notebook core can validate recipes without importing React, DOM, CSS or Vite.
@@ -53,7 +76,7 @@ Each row becomes a named public export with a default renderer, docs page, story
 
 ### Composition and customization
 
-Proposed optional file `backstage/config/notebook.ui.json`. An absent file selects the existing default appearance without creating files. Register a versioned schema URI, publish it through the schema catalog, and resolve it offline. Start with a fixed tree of typed slots and a few constrained layouts. Avoid a general-purpose HTML interpreter.
+Proposed optional file `backstage/config/notebook.ui.json`. An absent file selects the existing default appearance without creating files. Register a versioned schema URI, publish it through the schema catalog, and resolve it offline. For isolated examples start with a fixed tree of typed slots and a few constrained layouts. Avoid a general-purpose HTML interpreter.
 
 ```json
 {
@@ -96,13 +119,13 @@ A component must be both registered and selected by a matching recipe or host bi
 
 Proposed public exports: design-notebook/ui, /ui/model, /ui/styles.css and /schemas/ui/v1.json alongside /shell. Verify npm files and export maps with a clean consumer. Place owned components under src/client/ui/<Component>/ with component, styles, types, tests and example. Keep the public model free of DOM dependencies. Generate a manifest listing component ID, version, slots, props and modes. Publish resolvable local JSON Schema references, a typed registry and validated examples. Changes to required props, slot meaning or event semantics require explicit compatibility review. Keep unknown future recipes intact and avoid rewriting them during fallback.
 
-Use the planned Notebook v1 configuration operations for persisted preferences and conditional updates. Reference the UI schema in OpenAPI and expose component metadata through the schema catalog. Support offline static layout resolution from the bundled manifest. Runtime callbacks, focus, transitions and transient panel interactions run locally. Reuse typed domain commands for durable mutations. Server authorization remains independent of UI visibility.
+Publish the UI schema alongside the portable contract. A consuming server can reference it from its own OpenAPI definitions for settings it already supports. Route authorized changes via the supplied adapter. Support offline static layout resolution from the bundled manifest. Runtime callbacks, focus, transitions and transient panel interactions run locally. Reuse typed domain commands for durable mutations. Server authorization remains independent of UI visibility.
 
 Publish docs/ui/index.md, layout and slot diagrams, configuration reference, customization cookbook, migration guide and one reference page per export. For each page require anatomy, render conditions, controlled/uncontrolled props with types/defaults, events with payload and order, accepted children, data attributes, tokens, keyboard/focus behavior, loading/error variants, replacement example, local/static differences and compatibility notes. Add a runnable gallery with every component and state, a default notebook, a notebook with custom actions and swapped title, and mobile/RTL/reduced-motion examples. Compile docs examples and fail CI on undocumented exports or stale schemas.
 
 ## Design Notebook delivery sequence
 
-| PR | Work | Evidence required |
+| Work group | Work | Evidence required |
 | --- | --- | --- |
 | DN1 | Capture baseline and enumerate all imports, styles, portals, CSS variables and existing shell API consumers. Record differences with generated runtimes before moving vendor files. | Extend tests/shell/shell.test.js, model.test.js, browser-proof.mjs and refresh-diagnostic.mjs. Record local and nested static screenshots, focus order and frame mount counts. |
 | DN2 | Add JSON schemas, model, validators, default preset, controller and typed extension registry. | Valid and invalid recipes, wrong-slot, unknown ID, future version, duplicate actions, capability filters and per-instance isolation tested. Clean Node validation imports no React. |
