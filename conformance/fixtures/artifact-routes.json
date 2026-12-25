@@ -1,0 +1,90 @@
+[
+  {
+    "id": "artifact-route-canvas",
+    "contract": "artifactRoute",
+    "input": {
+      "artifact": {
+        "kind": "canvas",
+        "id": "board"
+      },
+      "base": "/review/v1/"
+    },
+    "expected": {
+      "href": "/review/v1/canvas/board",
+      "status": "matched",
+      "id": "board",
+      "viewId": null
+    }
+  },
+  {
+    "id": "artifact-route-doc",
+    "contract": "artifactRoute",
+    "input": {
+      "artifact": {
+        "kind": "doc",
+        "id": "notes",
+        "payloadPath": "docs/notes.doc.mdx"
+      },
+      "base": "/review/v1/"
+    },
+    "expected": {
+      "href": "/review/v1/docs/notes",
+      "status": "matched",
+      "id": "notes",
+      "viewId": null
+    }
+  },
+  {
+    "id": "artifact-route-site",
+    "contract": "artifactRoute",
+    "input": {
+      "artifact": {
+        "kind": "site",
+        "id": "demo",
+        "views": [
+          {
+            "id": "one two"
+          }
+        ]
+      },
+      "base": "/review/v1/",
+      "viewId": "one two"
+    },
+    "expected": {
+      "href": "/review/v1/sites/demo?view=one%20two",
+      "status": "matched",
+      "id": "demo",
+      "viewId": "one two"
+    }
+  },
+  {
+    "id": "artifact-route-invalid-view",
+    "contract": "artifactRoute",
+    "input": {
+      "artifact": {
+        "kind": "canvas",
+        "id": "board"
+      },
+      "base": "/review/v1/",
+      "viewId": "missing"
+    },
+    "expected": {
+      "error": "TypeError"
+    }
+  },
+  {
+    "id": "artifact-route-invalid-base",
+    "contract": "artifactRoute",
+    "input": {
+      "artifact": {
+        "kind": "doc",
+        "id": "notes",
+        "payloadPath": "docs/notes.doc.mdx"
+      },
+      "base": "//external/"
+    },
+    "expected": {
+      "error": "TypeError"
+    }
+  }
+]

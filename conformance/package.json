@@ -1,0 +1,12 @@
+{
+  "name": "@dfosco/design-notebook-conformance",
+  "version": "0.1.0",
+  "description": "Portable Design Notebook v1 observations and conformance runner",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20.19" },
+  "exports": { ".": "./runner.mjs", "./fixtures/*": "./fixtures/*" },
+  "bin": { "dn-conformance": "./cli.mjs" },
+  "files": ["cli.mjs", "runner.mjs", "fixtures", "adapters/portable.mjs"],
+  "scripts": { "test": "node --test tests/*.test.mjs", "reference": "node cli.mjs --adapter ./adapters/reference.mjs --host dn" }
+}

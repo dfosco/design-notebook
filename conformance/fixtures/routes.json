@@ -1,0 +1,22 @@
+[
+  {
+    "id": "route/local", "contract": "prototypeRoute",
+    "input": { "id": "demo" },
+    "expected": "/__notebook/prototypes/demo"
+  },
+  {
+    "id": "route/nested", "contract": "prototypeRoute",
+    "input": { "id": "demo", "options": { "mode": "static", "base": "/teams/docs" } },
+    "expected": "/teams/docs/prototypes/demo"
+  },
+  {
+    "id": "route/encoded-slash", "contract": "prototypeRoute",
+    "input": { "id": "a/b", "options": { "mode": "static", "base": "/preview/prototypes/a%2Fb/", "baseIsPrototypePrefix": true } },
+    "expected": "/preview/prototypes/a%2Fb"
+  },
+  {
+    "id": "route/bad-prefix", "contract": "prototypeRoute",
+    "input": { "id": "demo", "options": { "mode": "static", "base": "//other.example/" } },
+    "expected": { "error": "TypeError" }
+  }
+]
