@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://design-notebook.dev/schemas/frame/v1.schema.json",
+  "title": "Frame v1",
+  "description": "Source identity and requested presentation. Host resolves sources and grants runtime capabilities; document data grants no privileges.",
+  "type": "object",
+  "required": [
+    "version",
+    "source",
+    "renderMode",
+    "title"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "url"
+          ],
+          "properties": {
+            "kind": {
+              "const": "url"
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https?://[^/?#@\\s]+(?:[/?#][^\\s]*)?$"
+            },
+            "provider": {
+              "enum": [
+                "generic",
+                "figma",
+                "codepen"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "artifactId",
+            "artifactKind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "artifact"
+            },
+            "artifactId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "artifactKind": {
+              "enum": [
+                "prototype",
+                "site",
+                "document",
+                "component"
+              ]
+            },
+            "viewId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "storyId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "story"
+            },
+            "storyId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "exportName": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "collection": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "html"
+          ],
+          "properties": {
+            "kind": {
+              "const": "markup"
+            },
+            "html": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "viewId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "react"
+            },
+            "viewId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "props": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "adapter",
+            "reference"
+          ],
+          "properties": {
+            "kind": {
+              "const": "extension"
+            },
+            "adapter": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "renderMode": {
+      "enum": [
+        "iframe",
+        "html",
+        "react"
+      ]
+    },
+    "viewport": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fit": {
+          "enum": [
+            "contain",
+            "cover",
+            "stretch",
+            "intrinsic"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": true
+    },
+    "fallback": {
+      "type": "object",
+      "required": [
+        "type",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "kind": {
+                "const": "url"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "renderMode": {
+            "const": "iframe"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "kind": {
+                "const": "markup"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "renderMode": {
+            "const": "html"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "kind": {
+                "const": "react"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "renderMode": {
+            "const": "react"
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": true
+}
