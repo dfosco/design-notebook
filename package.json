@@ -60,12 +60,29 @@
     "./schemas/frame/v1": "./schemas/frame/v1.schema.json",
     "./frame/fixtures": "./schemas/frame/conformance.json",
     "./schemas/canvas/frame-widget-v1": "./schemas/canvas/frame-widget-v1.schema.json",
-    "./runtime/statefully": "./src/core/runtime/statefully.js",
-    "./frame/extensions": "./src/frame/extensions.js",
-    "./shell/contributions": "./src/client/shell/contributions.js",
-    "./shell/composition": "./src/client/shell/composition.js",
+    "./runtime/statefully": {
+      "types": "./src/core/runtime/statefully.d.ts",
+      "import": "./src/core/runtime/statefully.js"
+    },
+    "./frame/extensions": {
+      "types": "./src/frame/extensions.d.ts",
+      "import": "./src/frame/extensions.js"
+    },
+    "./shell/contributions": {
+      "types": "./src/client/shell/contributions.d.ts",
+      "import": "./src/client/shell/contributions.js"
+    },
+    "./shell/composition": {
+      "types": "./src/client/shell/composition.d.ts",
+      "import": "./src/client/shell/composition.js"
+    },
     "./schemas/shell/contributions-v1": "./schemas/shell/contributions-v1.schema.json",
-    "./schemas/shell/navigation-v1": "./schemas/shell/navigation-v1.schema.json"
+    "./schemas/shell/navigation-v1": "./schemas/shell/navigation-v1.schema.json",
+    "./canvas-format/mdx": {
+      "types": "./src/canvas-format/mdx.d.ts",
+      "import": "./src/canvas-format/mdx.js"
+    },
+    "./schemas/canvas/mdx-v1": "./schemas/canvas/mdx-v1.schema.json"
   },
   "files": [
     "index.js",

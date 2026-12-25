@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "external Figma",
+      "valid": true,
+      "frame": {
+        "version": 1,
+        "title": "Design",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "url",
+          "provider": "figma",
+          "url": "https://www.figma.com/design/abc123/Design?node-id=1-2"
+        },
+        "viewport": {
+          "width": 800,
+          "height": 450
+        },
+        "appearance": {
+          "theme": "dark"
+        },
+        "extensionExample": "preserve"
+      }
+    },
+    {
+      "name": "prototype ref",
+      "valid": true,
+      "frame": {
+        "version": 1,
+        "title": "Checkout",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "artifact",
+          "artifactKind": "prototype",
+          "artifactId": "checkout",
+          "viewId": "empty"
+        },
+        "fallback": {
+          "type": "text",
+          "text": "Preview unavailable"
+        }
+      }
+    },
+    {
+      "name": "component direct",
+      "valid": true,
+      "frame": {
+        "version": 1,
+        "title": "Button",
+        "renderMode": "react",
+        "source": {
+          "kind": "story",
+          "storyId": "button",
+          "exportName": "Primary"
+        }
+      }
+    },
+    {
+      "name": "HTML",
+      "valid": true,
+      "frame": {
+        "version": 1,
+        "title": "Notice",
+        "renderMode": "html",
+        "source": {
+          "kind": "markup",
+          "html": "<p>Hello <strong>world</strong></p><script>alert(1)</script>"
+        }
+      }
+    },
+    {
+      "name": "registered React",
+      "valid": true,
+      "frame": {
+        "version": 1,
+        "title": "Chart",
+        "renderMode": "react",
+        "source": {
+          "kind": "react",
+          "viewId": "chart",
+          "props": {
+            "series": [
+              1,
+              2
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "host extension",
+      "valid": true,
+      "frame": {
+        "version": 1,
+        "title": "Snack",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "extension",
+          "adapter": "hypercanvas.snack",
+          "reference": "owner/slug"
+        },
+        "fallback": {
+          "type": "text",
+          "text": "Open in Hypercanvas"
+        }
+      }
+    },
+    {
+      "name": "version mismatch",
+      "valid": false,
+      "frame": {
+        "version": 2,
+        "title": "X",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "url",
+          "url": "https://example.com"
+        }
+      }
+    },
+    {
+      "name": "script URL",
+      "valid": false,
+      "frame": {
+        "version": 1,
+        "title": "X",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "url",
+          "url": "javascript:alert(1)"
+        }
+      }
+    },
+    {
+      "name": "credentials",
+      "valid": false,
+      "frame": {
+        "version": 1,
+        "title": "X",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "url",
+          "url": "https://user:pass@example.com"
+        }
+      }
+    },
+    {
+      "name": "URL direct React",
+      "valid": false,
+      "frame": {
+        "version": 1,
+        "title": "X",
+        "renderMode": "react",
+        "source": {
+          "kind": "url",
+          "url": "https://example.com"
+        }
+      }
+    },
+    {
+      "name": "bad dimensions",
+      "valid": false,
+      "frame": {
+        "version": 1,
+        "title": "X",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "url",
+          "url": "https://example.com"
+        },
+        "viewport": {
+          "width": 0
+        }
+      }
+    },
+    {
+      "name": "missing artifact",
+      "valid": false,
+      "frame": {
+        "version": 1,
+        "title": "X",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "artifact",
+          "artifactKind": "prototype"
+        }
+      }
+    },
+    {
+      "name": "unknown source",
+      "valid": false,
+      "frame": {
+        "version": 1,
+        "title": "X",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "unknown"
+        }
+      }
+    }
+  ]
+}

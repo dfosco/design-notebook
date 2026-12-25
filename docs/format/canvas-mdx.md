@@ -1,8 +1,18 @@
 # Portable Canvas MDX v1
 
-The portable document is a single fenced `json canvas` block. See
-`schemas/canvas/mdx-v1.schema.json` and the opt-in source module
-`src/canvas-format/mdx.js`. No loader, package export or default writer changes.
+The portable document is a single fenced `json canvas` block. Import the
+opt-in ESM codec and JSON Schema through their public package subpaths.
+The codec ships TypeScript declarations. Existing loaders and writers are unchanged.
+
+```js
+import {
+  decodeCanvasMdx, editCanvasMdx, projectPublicCanvas,
+} from "design-notebook/canvas-format/mdx";
+import schema from "design-notebook/schemas/canvas/mdx-v1" with { type: "json" };
+```
+
+The schema covers the JSON payload inside the fence. Use the decoder for
+source validation, including unique IDs and connector references.
 
 - `decodeCanvasMdx(source)` checks the structural schema, IDs and references.
   It never executes companion JSX. State, widgets and props can carry unknown data.
