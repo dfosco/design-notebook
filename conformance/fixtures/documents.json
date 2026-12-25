@@ -1,0 +1,122 @@
+[
+  {
+    "id": "canvas-mdx-v1",
+    "contract": "mdx",
+    "input": {
+      "source": "﻿```json canvas\r\n{\r\n  \"version\": 1,\r\n  \"canvasId\": \"c\",\r\n  \"scope\": \"authoring\",\r\n  \"state\": {\r\n    \"title\": \"old\",\r\n    \"widgets\": [\r\n      {\r\n        \"id\": \"a\",\r\n        \"type\": \"text\",\r\n        \"position\": {\r\n          \"x\": 1,\r\n          \"y\": 2\r\n        },\r\n        \"props\": {\r\n          \"token\": \"PRIVATE\",\r\n          \"extension\": {\r\n            \"cwd\": \"PRIVATE\"\r\n          }\r\n        }\r\n      },\r\n      {\r\n        \"id\": \"b\",\r\n        \"type\": \"terminal\"\r\n      }\r\n    ],\r\n    \"connectors\": [\r\n      {\r\n        \"id\": \"edge\",\r\n        \"start\": {\r\n          \"widgetId\": \"a\"\r\n        },\r\n        \"end\": {\r\n          \"widgetId\": \"b\"\r\n        }\r\n      }\r\n    ],\r\n    \"jsx\": \"PRIVATE\",\r\n    \"future\": {\r\n      \"a\": [\r\n        true,\r\n        null\r\n      ]\r\n    }\r\n  }\r\n}\r\n```\r\n"
+    },
+    "expected": {
+      "version": 1,
+      "canvasId": "c",
+      "scope": "authoring",
+      "state": {
+        "title": "old",
+        "widgets": [
+          {
+            "id": "a",
+            "type": "text",
+            "position": {
+              "x": 1,
+              "y": 2
+            },
+            "props": {
+              "token": "PRIVATE",
+              "extension": {
+                "cwd": "PRIVATE"
+              }
+            }
+          },
+          {
+            "id": "b",
+            "type": "terminal"
+          }
+        ],
+        "connectors": [
+          {
+            "id": "edge",
+            "start": {
+              "widgetId": "a"
+            },
+            "end": {
+              "widgetId": "b"
+            }
+          }
+        ],
+        "jsx": "PRIVATE",
+        "future": {
+          "a": [
+            true,
+            null
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "canvas-extension-bytes",
+    "contract": "extensions",
+    "input": {
+      "source": "﻿```json canvas\r\n{\r\n  \"version\": 1,\r\n  \"canvasId\": \"c\",\r\n  \"scope\": \"authoring\",\r\n  \"state\": {\r\n    \"title\": \"old\",\r\n    \"widgets\": [\r\n      {\r\n        \"id\": \"a\",\r\n        \"type\": \"text\",\r\n        \"position\": {\r\n          \"x\": 1,\r\n          \"y\": 2\r\n        },\r\n        \"props\": {\r\n          \"token\": \"PRIVATE\",\r\n          \"extension\": {\r\n            \"cwd\": \"PRIVATE\"\r\n          }\r\n        }\r\n      },\r\n      {\r\n        \"id\": \"b\",\r\n        \"type\": \"terminal\"\r\n      }\r\n    ],\r\n    \"connectors\": [\r\n      {\r\n        \"id\": \"edge\",\r\n        \"start\": {\r\n          \"widgetId\": \"a\"\r\n        },\r\n        \"end\": {\r\n          \"widgetId\": \"b\"\r\n        }\r\n      }\r\n    ],\r\n    \"jsx\": \"PRIVATE\",\r\n    \"future\": {\r\n      \"a\": [\r\n        true,\r\n        null\r\n      ]\r\n    }\r\n  }\r\n}\r\n```\r\n",
+      "path": [
+        "state",
+        "title"
+      ],
+      "value": "new"
+    },
+    "expected": "﻿```json canvas\r\n{\r\n  \"version\": 1,\r\n  \"canvasId\": \"c\",\r\n  \"scope\": \"authoring\",\r\n  \"state\": {\r\n    \"title\": \"new\",\r\n    \"widgets\": [\r\n      {\r\n        \"id\": \"a\",\r\n        \"type\": \"text\",\r\n        \"position\": {\r\n          \"x\": 1,\r\n          \"y\": 2\r\n        },\r\n        \"props\": {\r\n          \"token\": \"PRIVATE\",\r\n          \"extension\": {\r\n            \"cwd\": \"PRIVATE\"\r\n          }\r\n        }\r\n      },\r\n      {\r\n        \"id\": \"b\",\r\n        \"type\": \"terminal\"\r\n      }\r\n    ],\r\n    \"connectors\": [\r\n      {\r\n        \"id\": \"edge\",\r\n        \"start\": {\r\n          \"widgetId\": \"a\"\r\n        },\r\n        \"end\": {\r\n          \"widgetId\": \"b\"\r\n        }\r\n      }\r\n    ],\r\n    \"jsx\": \"PRIVATE\",\r\n    \"future\": {\r\n      \"a\": [\r\n        true,\r\n        null\r\n      ]\r\n    }\r\n  }\r\n}\r\n```\r\n"
+  },
+  {
+    "id": "canvas-private-fields",
+    "contract": "projection",
+    "input": {
+      "source": "﻿```json canvas\r\n{\r\n  \"version\": 1,\r\n  \"canvasId\": \"c\",\r\n  \"scope\": \"authoring\",\r\n  \"state\": {\r\n    \"title\": \"old\",\r\n    \"widgets\": [\r\n      {\r\n        \"id\": \"a\",\r\n        \"type\": \"text\",\r\n        \"position\": {\r\n          \"x\": 1,\r\n          \"y\": 2\r\n        },\r\n        \"props\": {\r\n          \"token\": \"PRIVATE\",\r\n          \"extension\": {\r\n            \"cwd\": \"PRIVATE\"\r\n          }\r\n        }\r\n      },\r\n      {\r\n        \"id\": \"b\",\r\n        \"type\": \"terminal\"\r\n      }\r\n    ],\r\n    \"connectors\": [\r\n      {\r\n        \"id\": \"edge\",\r\n        \"start\": {\r\n          \"widgetId\": \"a\"\r\n        },\r\n        \"end\": {\r\n          \"widgetId\": \"b\"\r\n        }\r\n      }\r\n    ],\r\n    \"jsx\": \"PRIVATE\",\r\n    \"future\": {\r\n      \"a\": [\r\n        true,\r\n        null\r\n      ]\r\n    }\r\n  }\r\n}\r\n```\r\n"
+    },
+    "expected": {
+      "version": 1,
+      "canvasId": "c",
+      "scope": "public",
+      "state": {
+        "widgets": [
+          {
+            "id": "a",
+            "type": "text",
+            "position": {
+              "x": 1,
+              "y": 2
+            }
+          }
+        ],
+        "connectors": []
+      }
+    }
+  },
+  {
+    "id": "mdx/lf-v1",
+    "contract": "mdx",
+    "input": {
+      "source": "```json canvas\n{\n  \"canvasId\": \"board\",\n  \"scope\": \"authoring\",\n  \"state\": {\n    \"title\": \"Alpha\",\n    \"widgets\": []\n  },\n  \"version\": 1\n}\n```\n"
+    },
+    "expected": {
+      "canvasId": "board",
+      "scope": "authoring",
+      "state": {
+        "title": "Alpha",
+        "widgets": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "mdx/noop",
+    "contract": "extensions",
+    "input": {
+      "source": "```json canvas\n{\n  \"canvasId\": \"board\",\n  \"scope\": \"authoring\",\n  \"state\": {\n    \"title\": \"Alpha\",\n    \"widgets\": []\n  },\n  \"version\": 1\n}\n```\n",
+      "path": [
+        "state",
+        "title"
+      ],
+      "value": "Alpha"
+    },
+    "expected": "```json canvas\n{\n  \"canvasId\": \"board\",\n  \"scope\": \"authoring\",\n  \"state\": {\n    \"title\": \"Alpha\",\n    \"widgets\": []\n  },\n  \"version\": 1\n}\n```\n"
+  }
+]

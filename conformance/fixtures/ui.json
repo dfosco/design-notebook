@@ -1,0 +1,184 @@
+[
+  {
+    "id": "frame-url",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "Example",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "url": "https://example.org/"
+      },
+      "sandbox": "allow-same-origin"
+    },
+    "expected": {
+      "valid": true
+    }
+  },
+  {
+    "id": "frame-unknown-version",
+    "contract": "frame",
+    "input": {
+      "version": 2,
+      "title": "Example",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "url": "https://example.org/"
+      },
+      "sandbox": "allow-same-origin"
+    },
+    "expected": {
+      "valid": false
+    }
+  },
+  {
+    "id": "render-host-policy",
+    "contract": "render",
+    "input": {
+      "version": 1,
+      "title": "Example",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "url": "https://example.org/"
+      },
+      "sandbox": "allow-same-origin"
+    },
+    "expected": {
+      "tag": "iframe",
+      "sandbox": "allow-scripts allow-forms allow-popups"
+    }
+  },
+  {
+    "id": "render-unavailable",
+    "contract": "render",
+    "input": {
+      "version": 2,
+      "title": "Example",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "url": "https://example.org/"
+      },
+      "sandbox": "allow-same-origin"
+    },
+    "expected": {
+      "tag": "div",
+      "sandbox": null
+    }
+  },
+  {
+    "id": "navigation-nested",
+    "contract": "navigation",
+    "input": {
+      "graph": {
+        "artifacts": [
+          {
+            "id": "intro",
+            "kind": "doc"
+          }
+        ]
+      },
+      "routeBase": "/nested/",
+      "selection": {
+        "artifactId": "intro"
+      }
+    },
+    "expected": "/nested/docs/intro"
+  },
+  {
+    "id": "contributions-replacement",
+    "contract": "contributions",
+    "input": {
+      "manifest": {
+        "version": 1,
+        "slots": [
+          {
+            "id": "tools",
+            "component": "Tools",
+            "area": "sidebar-footer",
+            "serverOnly": true
+          },
+          {
+            "id": "manage",
+            "component": "Manage",
+            "area": "sidebar-footer",
+            "replaces": "tools"
+          }
+        ]
+      },
+      "context": {
+        "mode": "server",
+        "connected": true
+      }
+    },
+    "expected": [
+      {
+        "id": "manage",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "id": "modes-offline",
+    "contract": "modes",
+    "input": {
+      "manifest": {
+        "version": 1,
+        "slots": [
+          {
+            "id": "tools",
+            "component": "Tools",
+            "area": "sidebar-footer",
+            "serverOnly": true
+          },
+          {
+            "id": "manage",
+            "component": "Manage",
+            "area": "sidebar-footer",
+            "replaces": "tools"
+          }
+        ]
+      },
+      "context": {
+        "mode": "server",
+        "connected": false
+      }
+    },
+    "expected": [
+      {
+        "id": "manage",
+        "disabled": true
+      }
+    ]
+  },
+  {
+    "id": "modes-static",
+    "contract": "modes",
+    "input": {
+      "manifest": {
+        "version": 1,
+        "slots": [
+          {
+            "id": "tools",
+            "component": "Tools",
+            "area": "sidebar-footer",
+            "serverOnly": true
+          },
+          {
+            "id": "manage",
+            "component": "Manage",
+            "area": "sidebar-footer",
+            "replaces": "tools"
+          }
+        ]
+      },
+      "context": {
+        "mode": "static"
+      }
+    },
+    "expected": []
+  }
+]

@@ -1,0 +1,309 @@
+[
+  {
+    "id": "frame-v1/external Figma",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "Design",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "provider": "figma",
+        "url": "https://www.figma.com/design/abc123/Design?node-id=1-2"
+      },
+      "viewport": {
+        "width": 800,
+        "height": 450
+      },
+      "appearance": {
+        "theme": "dark"
+      },
+      "extensionExample": "preserve"
+    },
+    "expected": {
+      "valid": true
+    }
+  },
+  {
+    "id": "frame-v1/prototype ref",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "Checkout",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "artifact",
+        "artifactKind": "prototype",
+        "artifactId": "checkout",
+        "viewId": "empty"
+      },
+      "fallback": {
+        "type": "text",
+        "text": "Preview unavailable"
+      }
+    },
+    "expected": {
+      "valid": true
+    }
+  },
+  {
+    "id": "frame-v1/component direct",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "Button",
+      "renderMode": "react",
+      "source": {
+        "kind": "story",
+        "storyId": "button",
+        "exportName": "Primary"
+      }
+    },
+    "expected": {
+      "valid": true
+    }
+  },
+  {
+    "id": "frame-v1/HTML",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "Notice",
+      "renderMode": "html",
+      "source": {
+        "kind": "markup",
+        "html": "<p>Hello <strong>world</strong></p><script>alert(1)</script>"
+      }
+    },
+    "expected": {
+      "valid": true
+    }
+  },
+  {
+    "id": "frame-v1/registered React",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "Chart",
+      "renderMode": "react",
+      "source": {
+        "kind": "react",
+        "viewId": "chart",
+        "props": {
+          "series": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    "expected": {
+      "valid": true
+    }
+  },
+  {
+    "id": "frame-v1/host extension",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "Snack",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "extension",
+        "adapter": "hypercanvas.snack",
+        "reference": "owner/slug"
+      },
+      "fallback": {
+        "type": "text",
+        "text": "Open in Hypercanvas"
+      }
+    },
+    "expected": {
+      "valid": true
+    }
+  },
+  {
+    "id": "frame-v1/version mismatch",
+    "contract": "frame",
+    "input": {
+      "version": 2,
+      "title": "X",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "url": "https://example.com"
+      }
+    },
+    "expected": {
+      "valid": false
+    }
+  },
+  {
+    "id": "frame-v1/script URL",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "X",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "url": "javascript:alert(1)"
+      }
+    },
+    "expected": {
+      "valid": false
+    }
+  },
+  {
+    "id": "frame-v1/credentials",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "X",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "url": "https://user:pass@example.com"
+      }
+    },
+    "expected": {
+      "valid": false
+    }
+  },
+  {
+    "id": "frame-v1/URL direct React",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "X",
+      "renderMode": "react",
+      "source": {
+        "kind": "url",
+        "url": "https://example.com"
+      }
+    },
+    "expected": {
+      "valid": false
+    }
+  },
+  {
+    "id": "frame-v1/bad dimensions",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "X",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "url",
+        "url": "https://example.com"
+      },
+      "viewport": {
+        "width": 0
+      }
+    },
+    "expected": {
+      "valid": false
+    }
+  },
+  {
+    "id": "frame-v1/missing artifact",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "X",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "artifact",
+        "artifactKind": "prototype"
+      }
+    },
+    "expected": {
+      "valid": false
+    }
+  },
+  {
+    "id": "frame-v1/unknown source",
+    "contract": "frame",
+    "input": {
+      "version": 1,
+      "title": "X",
+      "renderMode": "iframe",
+      "source": {
+        "kind": "unknown"
+      }
+    },
+    "expected": {
+      "valid": false
+    }
+  },
+  {
+    "id": "frame/lifecycle",
+    "contract": "frameLifecycle",
+    "input": {
+      "frame": {
+        "version": 1,
+        "title": "Snack",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "extension",
+          "adapter": "hypercanvas.snack",
+          "reference": "owner/slug"
+        },
+        "fallback": {
+          "type": "text",
+          "text": "Open in Hypercanvas"
+        }
+      },
+      "registered": true,
+      "events": [
+        "load",
+        "error"
+      ]
+    },
+    "expected": {
+      "tag": "iframe",
+      "removed": true,
+      "statuses": [
+        "loading",
+        "ready",
+        "error",
+        "disposed"
+      ],
+      "releases": 1
+    }
+  },
+  {
+    "id": "frame/fallback",
+    "contract": "frameLifecycle",
+    "input": {
+      "frame": {
+        "version": 1,
+        "title": "Snack",
+        "renderMode": "iframe",
+        "source": {
+          "kind": "extension",
+          "adapter": "hypercanvas.snack",
+          "reference": "owner/slug"
+        },
+        "fallback": {
+          "type": "text",
+          "text": "Open in Hypercanvas"
+        }
+      },
+      "registered": false,
+      "events": [
+        "load",
+        "error"
+      ]
+    },
+    "expected": {
+      "tag": "div",
+      "removed": true,
+      "statuses": [
+        "unavailable",
+        "disposed"
+      ],
+      "releases": 0
+    }
+  }
+]
