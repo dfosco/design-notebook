@@ -213,9 +213,9 @@ test('Site fallback remains explicit when screenshot, local URL, and destination
   }];
   renderScene(container, scene);
   const site = container.children[0].children[0].children[0];
-  assert.equal(site.children[0].tagName, 'DETAILS');
-  assert.equal(site.children[0].children[1].attributes.role, 'status');
-  assert.equal(site.children[0].children[1].textContent, 'Site screenshot is unavailable.');
+  assert.equal(site.children[0].tagName, 'DIV');
+  assert.equal(site.children[0].attributes.role, 'status');
+  assert.equal(site.children[0].textContent, 'Site screenshot is unavailable.');
   assert.equal(site.children[1].attributes.role, 'status');
   assert.equal(site.children[1].textContent, 'Site destination is unavailable.');
 });

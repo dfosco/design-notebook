@@ -434,7 +434,7 @@ export function InteractiveCanvas({ scene, canvasId, revision, mode = 'local', s
         onPointerDown: event => {
           if (event.target === event.currentTarget) event.currentTarget.focus({ preventScroll: true })
         },
-      }, ...items.map(item => widgetElement(item, item.geometry, board.origin, mode, commit))),
+      }, React.Children.toArray(items.map(item => widgetElement(item, item.geometry, board.origin, mode, commit)))),
       showTitle && scene.title ? h('h1', { className: 'notebook-shell__canvas-title' }, scene.title) : null,
       !renderControls && h('button', {
         type: 'button',

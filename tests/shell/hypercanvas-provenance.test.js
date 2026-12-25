@@ -25,7 +25,8 @@ test('vendored chrome retains pinned upstream component source and records its a
   assert.match(button, /function Button\(/)
   assert.match(breadcrumb, /function Breadcrumb\(/)
   assert.match(adapter, /SidebarProvider/)
-  assert.match(adapter, /collapsible: 'none'/)
+  assert.match(adapter, /NotebookShellSidebar, \{ id: 'notebook-pages-sidebar'/)
+  assert.match(adapter, /import '\.\/NotebookGrid\.css'/)
   assert.match(adapter, /NotebookTopbar/)
   assert.match(adapter, /BreadcrumbPage/)
   assert.match(adapter, /ArrowLeft/)
@@ -78,7 +79,8 @@ test('packaged chrome CSS covers every emitted utility candidate in the vendored
     extension: file.split('.').pop(),
   }))))
   const generated = await read('generated/tailwind.css')
-  const emittedClasses = new Set(cssInventory(generated).classes)
+  const grid = await read('NotebookShell/NotebookGrid.css')
+  const emittedClasses = new Set(cssInventory(generated + '\n' + grid).classes)
   // group/name and peer/name are structural variant markers. They appear in
   // selectors produced by their variants, but Tailwind emits no standalone
   // utility selector for the marker itself.
