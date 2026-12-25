@@ -25,3 +25,50 @@ jobs:
         run: |
           npm ci
           npx notebook build --base /preview/
+
+  exported-notebook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 928ef9b3c3f9db1e167aabf896d8e5b93e8e054a
+          path: previous
+          sparse-checkout: examples/hyperbase/notebook/backstage/runtime
+          persist-credentials: false
+      - name: Build a fresh standalone copy outside the checkout
+        run: |
+          cp -R examples/hyperbase/notebook "$RUNNER_TEMP/notebook"
+          cd "$RUNNER_TEMP/notebook"
+          npm ci
+          npm run build -- --base /preview/
+      - name: Test the same packed kit against both bundled runtimes
+        run: |
+          kit="$RUNNER_TEMP/kit"
+          mkdir "$kit"
+          (cd conformance && npm pack --ignore-scripts --pack-destination "$kit")
+          sha256sum "$kit"/*.tgz
+          npm install --prefix "$kit" --offline --ignore-scripts --no-audit --no-fund "$kit"/*.tgz
+          package="$kit/node_modules/@dfosco/design-notebook-conformance"
+          check_routes() {
+            DN_RUNTIME_ROOT="$2" node "$package/cli.mjs" --host "$1" \
+              --adapter "$package/adapters/portable.mjs" --contracts prototypeRoute,artifactRoute
+          }
+          check_routes standalone "$RUNNER_TEMP/notebook/backstage/runtime"
+          check_routes previous "$PWD/previous/examples/hyperbase/notebook/backstage/runtime"
+      - name: Open nested static document and prototype URLs in Chrome
+        run: |
+          smoke="$RUNNER_TEMP/smoke"
+          mkdir "$smoke"
+          cp conformance/browser-export.mjs "$smoke/"
+          npm install --prefix "$smoke" --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+          export CHROME_BIN="$(command -v google-chrome)"
+          node "$smoke/browser-export.mjs" "$RUNNER_TEMP/notebook/backstage/dist"
