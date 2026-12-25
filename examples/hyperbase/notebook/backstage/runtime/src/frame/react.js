@@ -4,12 +4,13 @@ import { inertMarkup } from './dom.js'
 const h = React.createElement
 function Markup({ html, title }) {
   const ref = useRef(null)
+  const attach = React.useCallback(node => { ref.current = node }, [])
   useEffect(() => {
     const node = ref.current
     node.replaceChildren(inertMarkup(node.ownerDocument, html))
     return () => node.replaceChildren()
   }, [html])
-  return React.createElement('div', { ref, 'aria-label': title })
+  return React.createElement('div', { ref: attach, 'aria-label': title })
 }
 /** Portable Frame surface: only the host can supply resolved URLs, renderers and policy. */
 export function Frame({ frame, src, children, renderIframe, iframeProps = {} }) {
