@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Notebook contributions v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "slots"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "area",
+          "component"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "area": {
+            "enum": [
+              "sidebar-header",
+              "sidebar-body",
+              "sidebar-footer",
+              "top-bar",
+              "top-bar-actions",
+              "tabs",
+              "content",
+              "sidepanel-bar",
+              "sidepanels",
+              "bottom-panel",
+              "overlays"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "minLength": 1
+          },
+          "order": {
+            "type": "integer"
+          },
+          "replaces": {
+            "type": "string",
+            "minLength": 1
+          },
+          "serverOnly": {
+            "type": "boolean"
+          },
+          "capability": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    }
+  }
+}
