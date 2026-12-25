@@ -1,3 +1,4 @@
+import '../primer-css.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import React from 'react'
@@ -52,7 +53,7 @@ test('shell renders a large mixed ordinary hierarchy with stable destinations an
     assert.ok(!html.includes('?artifact='))
     assert.ok(html.includes('aria-label="Artifacts"'))
     assert.ok(html.includes('data-slot="sidebar-wrapper"'))
-    assert.ok(html.includes('data-slot="sidebar"'))
+    assert.ok(html.includes('aria-label="Notebook pages"'))
     assert.ok(html.includes('data-hc-notebook-topbar=""'))
     assert.ok(html.includes('data-notebook-shell-sidebar=""'))
     assert.ok(html.includes('aria-label="Filter pages"'))
@@ -60,7 +61,7 @@ test('shell renders a large mixed ordinary hierarchy with stable destinations an
     assert.ok(html.includes('aria-label="Switch theme"'))
     assert.ok(!html.includes('Command palette'))
     assert.ok(html.includes('data-slot="breadcrumb"'))
-    assert.ok(html.includes('value="review" selected=""'))
+    assert.match(html, /href="\/preview\/branch\/prototype-1-0\/review"[^>]*aria-current="page"/)
     assert.ok(html.includes('prototype-1-0'))
     assert.ok(html.includes('data-mode="static"'))
     assert.ok(html.includes('href="https://notebook.example/preview/branch/notebook.css"'))
@@ -94,13 +95,13 @@ test('mixed folder hierarchy uses vendored collapsible section composition and a
 
     assert.ok(html.includes('aria-label="research, 3 artifacts"'))
     assert.ok(html.includes('aria-label="design, 2 artifacts"'))
-    assert.equal((html.match(/lucide-chevron-down/g) ?? []).length, 2)
+    assert.equal((html.match(/lucide-chevron-down [^"]*folderChevron/g) ?? []).length, 2)
     assert.equal((html.match(/data-folder-path=/g) ?? []).length, 2)
     assert.equal((html.match(/data-slot="sidebar-group-label"/g) ?? []).length, 2)
     assert.equal((html.match(/data-slot="sidebar-menu"/g) ?? []).length >= 3, true)
     assert.equal((html.match(/<svg/g) ?? []).length >= 5, true)
     assert.ok(html.includes('Design Notebook'))
-    assert.ok(html.includes('aria-level="1"'))
+    assert.ok(html.includes('data-folder-path="research/design"'))
     assert.ok(!html.includes('class="siteStatus'))
     assert.ok(!html.includes('◈') && !html.includes('▧') && !html.includes('◎') && !html.includes('≡'))
     assert.ok(html.indexOf('decision-doc') < html.indexOf('review-canvas'))
@@ -124,7 +125,7 @@ test('Canvas pages omit the shared Hypercanvas artifact top bar', async () => {
     const canvasHtml = render(canvas, '/canvas/canvas-one')
     const prototypeHtml = render(prototype, '/prototype-one')
     const closedPrototypeHtml = renderToStaticMarkup(React.createElement(NotebookChrome, {
-      graph: { entries: [{ type: 'artifact', artifact: prototype }], artifacts: [prototype], diagnostics: [] },
+      sidebarEntries: [{ type: 'artifact', artifact: prototype }],
       selected: prototype,
       makeHref: () => '/prototype-one',
       onSelect() {},
@@ -132,7 +133,7 @@ test('Canvas pages omit the shared Hypercanvas artifact top bar', async () => {
       onSidebarOpenChange() {},
     }))
     const closedCanvasHtml = renderToStaticMarkup(React.createElement(NotebookChrome, {
-      graph: { entries: [{ type: 'artifact', artifact: canvas }], artifacts: [canvas], diagnostics: [] },
+      sidebarEntries: [{ type: 'artifact', artifact: canvas }],
       selected: canvas,
       makeHref: () => '/canvas/canvas-one',
       onSelect() {},
@@ -167,10 +168,10 @@ test('shell preserves an explicit missing destination and displays unavailable a
 
     assert.ok(unavailableHtml.includes('canvas is unavailable'))
     assert.ok(unavailableHtml.includes('broken source is invalid.'))
-    assert.ok(unavailableHtml.includes('1 notebook diagnostic'))
+    assert.ok(unavailableHtml.includes('data-diagnostic-code="BROKEN_ARTIFACT"'))
     assert.ok(missingHtml.includes('Notebook route was not found.'))
     assert.ok(missingHtml.includes('data-route-status="not-found"'))
-    assert.ok(missingHtml.includes('This notebook has no discovered artifacts.'))
+    assert.ok(missingHtml.includes('Select an artifact to review it.'))
     assert.ok(errorHtml.includes('Notebook could not be loaded'))
     assert.ok(errorHtml.includes('Graph endpoint failed.'))
   } finally {
@@ -217,7 +218,7 @@ test('prototype surface passes the selected stable view to the host resolver', a
     }))
     assert.ok(html.includes('src="https://notebook.example/preview/prototypes/borrow-flow/review?tab=compare#top"'))
     assert.ok(html.includes('sandbox="allow-scripts allow-forms allow-popups allow-same-origin"'))
-    assert.deepEqual(calls, [{ reference: 'borrow-flow', kind: 'prototype', viewId: 'review', mode: 'static' }])
+    assert.deepEqual(calls, [{ reference: 'borrow-flow', kind: 'prototype', viewId: 'review', flowId: undefined, mode: 'static' }])
 
     const localHtml = renderToStaticMarkup(React.createElement(NotebookShell, {
       graph,
@@ -257,7 +258,7 @@ test('client CSS retains canvas layout while Hypercanvas chrome comes from the v
   assert.match(css, /--dn-shell-surface/)
   assert.match(css, /--dn-shell-surface:\s*var\(--ds-color-background/)
   assert.match(css, /--dn-shell-text:\s*var\(--ds-color-foreground/)
-  assert.match(css, /\.notebook-shell__view-select select\s*\{\s*color:\s*inherit;\s*font:\s*inherit;/)
+  assert.match(css, /\.notebook-shell__view-trigger,\s*\.notebook-shell__view-menu\s*\{[^}]*color:\s*CanvasText;\s*font:\s*inherit;/)
   assert.match(css, /body:has\(\.notebook-shell\)\s*\{\s*margin:\s*0;/)
   assert.doesNotMatch(css, /\.notebook-shell button\s*,\s*\.notebook-shell select/)
   assert.doesNotMatch(css, /\.notebook-shell__canvas-toolbar/)
@@ -271,8 +272,9 @@ test('client CSS retains canvas layout while Hypercanvas chrome comes from the v
   assert.doesNotMatch(css, /\.notebook-shell__prototype-frame[^}]*min-height:\s*min\(/s)
   assert.match(hypercanvasCss, /--dn-shell-sidebar-width: 248px/)
   assert.match(hypercanvasCss, /\.artifactNavigation\s*\{/)
-  assert.match(hypercanvasCss, /\.sidebarHeader\s*\{[^}]*height:\s*var\(--dn-shell-header-height\);/s)
-  assert.match(hypercanvasCss, /\.artifactNavigation\s*\{[^}]*flex:\s*0 0 var\(--dn-shell-header-height, 56px\);/s)
+  const presentation = await readFile(new URL('../../src/vendor/hypercanvas/NotebookShell/ShellPresentation.module.css', import.meta.url), 'utf8')
+  assert.match(presentation, /--ds-notebook-shell-header-height: 56px/)
+  assert.match(presentation, /\.headerGeometry\s*\{[^}]*height:\s*var\(--ds-notebook-shell-header-height\);[^}]*flex:\s*0 0 var\(--ds-notebook-shell-header-height\);/s)
   assert.doesNotMatch(hypercanvasCss, /openBrowserButton/)
   assert.match(hypercanvasCss, /\.sidebarProvider\s*\{/)
   assert.match(hypercanvasCss, /\.pageButton\s*\{[^}]*text-decoration:\s*none/s)

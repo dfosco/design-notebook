@@ -111,9 +111,15 @@ test('renders GFM task lists as native disabled checkboxes in local and static D
     assert.match(result.compiledSource, /contains-task-list/);
     assert.match(result.compiledSource, /task-list-item/);
     assert.match(result.compiledSource, /type: "checkbox"/);
-    assert.match(result.compiledSource, /checked: true/);
-    assert.match(result.compiledSource, /checked: false/);
-    assert.match(result.compiledSource, /disabled: true/);
+    // MDX omits false boolean properties from the generated JSX.
+    const inputs = [...result.compiledSource.matchAll(/_components\.input, \{([^}]*)\}/g)];
+    assert.equal(inputs.length, 2);
+    for (const [, props] of inputs) {
+      assert.match(props, /type: "checkbox"/);
+      assert.match(props, /disabled: true/);
+    }
+    assert.doesNotMatch(inputs[0][1], /checked: true/);
+    assert.match(inputs[1][1], /checked: true/);
     assert.match(result.compiledSource, /table/);
   }
 });

@@ -1,6 +1,7 @@
 import { prototypeThemeUrl } from '../core/runtime/frame-theme.js'
 import { replayCanvas } from '../canvas-format/index.js'
 import { externalPreviewKinds, externalPreviewProps } from './external-preview.js'
+import { normalizeFrame, resolveExternalFrame } from '../frame/index.js'
 
 const DEFAULT_GEOMETRY = Object.freeze({ width: 320, height: 180 })
 const TEXT_WIDGETS = new Set(['text', 'sticky-note', 'note'])
@@ -129,6 +130,32 @@ function materializeItem(placement, artifacts, options, diagnostics) {
     geometry: geometryOf(placement, diagnostics),
   }
   const kind = placement.kind
+  // Frame v1 is additive. Old placement shapes stay readable; the generic
+  // source descriptor is independent of the legacy JSONL event transport.
+  if (kind === 'frame') {
+    const { frame, valid, diagnostics: problems } = normalizeFrame(data.frame)
+    const unavailable = message => {
+      diagnostics.push({ code: 'unavailable-frame', severity: 'warning', widgetId: placement.id, message })
+      return { ...item, kind: 'unavailable', message, ...(frame?.fallback ? { fallback: frame.fallback } : {}) }
+    }
+    if (!valid) return unavailable(problems[0].message)
+    const source = frame.source
+    if (source.kind === 'url') {
+      const src = resolveExternalFrame(source)
+      if (!src || (options.mode === 'static' && isMachineLocalUrl(src))) return unavailable('External Frame URL is unavailable.')
+      return { ...item, kind: 'frame', src, title: frame.title, frame }
+    }
+    if (source.kind === 'markup') return { ...item, kind: 'frame', title: frame.title, frame }
+    if (source.kind === 'story' && frame.renderMode === 'react') {
+      return { ...item, kind: source.collection ? 'component-set' : 'story', storyId: source.storyId, exportName: source.exportName ?? '', frame }
+    }
+    if (source.kind === 'artifact' && frame.renderMode === 'iframe' && ['prototype', 'site'].includes(source.artifactKind)) {
+      return materializeItem({ ...placement, kind: source.artifactKind, data: {
+        artifactId: source.artifactId, viewId: source.viewId, frameThemeOverride: frame.appearance?.theme,
+      } }, artifacts, options, diagnostics)
+    }
+    return unavailable('This Frame requires a renderer registered by the authoring host.')
+  }
   if (externalPreviewKinds.has(kind)) {
     const preview = externalPreviewProps(kind, data)
     return preview ? { ...item, kind, ...preview } : { ...item, kind: 'unavailable', message: 'Preview URL is missing or unsupported.' }

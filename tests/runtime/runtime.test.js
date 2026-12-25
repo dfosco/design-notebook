@@ -6,10 +6,19 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { buildNotebook, createNotebookRuntime, NOTEBOOK_RUNTIME_REFRESH_EVENT, prototypeRouteBasePath } from '../../src/core/runtime/index.js'
+import { buildNotebook, createNotebookRuntime as createRuntime, NOTEBOOK_RUNTIME_REFRESH_EVENT, prototypeRouteBasePath } from '../../src/core/runtime/index.js'
 import { createPrototypeRouteBinding } from '../../src/core/runtime/route.js'
 import { materializeCanvas } from '../../src/canvas-renderer/index.js'
 import { replayCanvas } from '../../src/canvas-format/index.js'
+
+// These HTTP tests fetch each module explicitly. Avoid speculative transforms
+// racing server shutdown while Vite is still optimizing dependencies.
+async function createNotebookRuntime(options) {
+  const runtime = await createRuntime(options)
+  runtime.server.config.server.preTransformRequests = false
+  runtime.server.environments.client.config.dev.preTransformRequests = false
+  return runtime
+}
 
 function tempNotebook(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'design-notebook-runtime-'))
@@ -127,7 +136,7 @@ test('local host serves canonical artifact paths directly under the configured b
   assert.match(markdownImport ?? '', /^\/(?:node_modules\/)?\.vite\/deps\/react-markdown\.js\?v=/, 'package dependencies must be optimized even when notebook root is elsewhere')
   const optimizedMarkdown = await fetch(new URL(markdownImport, runtime.address))
   assert.equal(optimizedMarkdown.status, 200)
-  assert.doesNotMatch(await optimizedMarkdown.text(), /from ["']\/@fs\/[^"']*\/style-to-js\/cjs\/index\.js/, 'optimized ReactMarkdown closure must not expose raw CommonJS')
+  assert.doesNotMatch(await optimizedMarkdown.text(), /from ["']\/@fs\/[^"']*\/cjs\/[^'\"]+\.js/, 'optimized ReactMarkdown closure must not expose raw CommonJS')
 
   // The same portable prebundling must cover the vendored chrome closure when
   // the notebook root is outside the package: Base UI and its store shims may
@@ -215,8 +224,9 @@ test('direct file edits, descriptor changes, artifact add/rename, canvas append,
   assert.equal(runtime.resolveArtifact('added', { kind: 'prototype' }).url.endsWith('/__notebook/prototypes/added/'), true)
   assert.equal(runtime.resolveArtifact('added', { kind: 'prototype' }).id, 'added', 'stable-ID references must still resolve after a move')
 
+  const beforeAppend = refreshes.length
   fs.appendFileSync(canvasPath, `${JSON.stringify({ event: 'canvas_updated', title: 'Updated' })}\n`)
-  await waitFor(() => runtime.getSnapshot().artifacts.find(item => item.id === 'review')?.canvasStatus === 'complete' && refreshes.some(item => item.file === 'deep/reviews/Review.canvas/Review.canvas.jsonl'), 'canvas append did not refresh discovery')
+  await waitFor(() => runtime.getSnapshot().artifacts.find(item => item.id === 'review')?.canvasStatus === 'complete' && refreshes.slice(beforeAppend).some(event => event.diagnostics.some(item => item.code === 'CANVAS_UNKNOWN_OPTIONAL_EVENT' && item.path === 'deep/reviews/Review.canvas/Review.canvas.jsonl')), 'canvas append did not refresh discovery')
 
   fs.writeFileSync(descriptorPath, '{ broken json')
   await waitFor(() => runtime.getSnapshot().artifacts.find(item => item.path === 'prototypes/Checkout.prototype')?.available === false, 'invalid descriptor was not made unavailable')
@@ -310,13 +320,21 @@ test('package-root Vite host prebundles the Tiny Canvas and Hypercanvas browser 
   assert.equal(imageResponse.status, 200)
   const imageModule = await imageResponse.text()
   const markdownUrl = imageModule.match(/from ["']([^"']*react-markdown[^"']*)["']/)?.[1]
-  assert.match(markdownUrl ?? '', /^\/node_modules\/\.vite\/deps\/react-markdown\.js\?v=/)
+  assert.match(markdownUrl?.replace('/@fs' + path.resolve(), '') ?? '', /^\/node_modules\/\.vite\/deps\/react-markdown\.js\?v=/)
 
   const markdownResponse = await fetch(new URL(markdownUrl, runtime.address))
   assert.equal(markdownResponse.status, 200)
   const markdownModule = await markdownResponse.text()
-  assert.match(markdownModule, /node_modules\/style-to-js\/cjs\/index\.js/, 'the optimized module should contain the transitive CJS dependency')
-  assert.doesNotMatch(markdownModule, /from ["']\/@fs\/[^"']*\/style-to-js\/cjs\/index\.js/, 'the browser must not receive an unoptimized raw CJS import')
+  // Vite can extract shared CommonJS helpers into optimized sibling chunks.
+  const chunks = await Promise.all([...markdownModule.matchAll(/from ["']([^"']*chunk-[\w-]+\.js[^"']*)["']/g)].map(async ([, url]) => {
+    const response = await fetch(new URL(url, markdownResponse.url))
+    assert.equal(response.status, 200)
+    return response.text()
+  }))
+  const closure = [markdownModule, ...chunks].join('\n')
+  assert.match(closure, /node_modules\/style-to-object\/esm\/index\.mjs/, 'ReactMarkdown bundles its style parser')
+  assert.match(closure, /node_modules\/react\/cjs\/react-jsx-runtime\.[\w.]+/, 'the optimized module should contain the transitive CJS dependency')
+  assert.doesNotMatch(closure, /from ["']\/@fs\/[^"']*\/cjs\/[^'\"]+\.js/, 'the browser must not receive an unoptimized raw CJS import')
 
   const chromePath = path.resolve('src/vendor/hypercanvas/NotebookShell/NotebookChrome.jsx')
   const chromeResponse = await fetch(`${runtime.address}/@fs${chromePath}`)
