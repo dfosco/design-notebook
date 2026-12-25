@@ -1,4 +1,5 @@
-const ITEM_KINDS = new Set(['text', 'image', 'frame', 'site']);
+import { createFrameElement } from '../../frame/dom.js';
+const ITEM_KINDS = new Set(['text', 'image', 'frame', 'site', 'figma-embed']);
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -77,16 +78,12 @@ function itemView(document, item, baseURI, mode = 'static') {
     const src = safeUrl(item.src, baseURI);
     const localSrc = mode === 'local' ? safeUrl(item.localSrc, baseURI) : null;
     if (localSrc) {
-      const frame = document.createElement('iframe');
-      frame.className = 'canvas-scene__site-frame';
-      frame.src = localSrc;
-      frame.title = typeof item.title === 'string' && item.title.trim() ? item.title : `Site ${item.id}`;
-      frame.loading = 'lazy';
-      frame.referrerPolicy = 'no-referrer';
       const sandbox = ['allow-scripts', 'allow-forms', 'allow-popups'];
       if (isSameOrigin(localSrc, baseURI)) sandbox.push('allow-same-origin');
-      frame.setAttribute('sandbox', sandbox.join(' '));
-      view.append(frame);
+      view.append(createFrameElement(document, {
+        version: 1, title: typeof item.title === 'string' && item.title.trim() ? item.title : `Site ${item.id}`,
+        renderMode: 'iframe', source: { kind: 'artifact', artifactKind: 'site', artifactId: item.id },
+      }, { src: localSrc, className: 'canvas-scene__site-frame', sandbox: sandbox.join(' ') }));
 
     }
 
@@ -139,21 +136,17 @@ function itemView(document, item, baseURI, mode = 'static') {
     return view;
   }
 
+  if (item.kind === 'figma-embed') {
+    return createFrameElement(document, { version: 1, title: item.title || 'Figma preview', renderMode: 'iframe',
+      source: { kind: 'url', url: item.url, provider: 'figma' } },
+    { sandbox: 'allow-scripts allow-same-origin allow-popups' });
+  }
   const src = safeUrl(item.src, baseURI);
-  if (!src) return fallback(document, item, 'Frame source is unavailable.');
-
-  const frame = document.createElement('iframe');
-  frame.className = 'canvas-scene__frame';
-  frame.src = src;
-  frame.title = typeof item.title === 'string' && item.title.trim()
-    ? item.title
-    : `Canvas frame ${item.id}`;
-  frame.loading = 'lazy';
-  frame.referrerPolicy = 'no-referrer';
+  const frame = item.frame ?? { version: 1, title: typeof item.title === 'string' && item.title.trim() ? item.title : `Canvas frame ${item.id}`,
+    renderMode: 'iframe', source: { kind: 'artifact', artifactKind: 'prototype', artifactId: item.id } };
   const sandbox = ['allow-scripts', 'allow-forms', 'allow-popups'];
-  if (isSameOrigin(src, baseURI)) sandbox.push('allow-same-origin');
-  frame.setAttribute('sandbox', sandbox.join(' '));
-  return frame;
+  if (src && frame.source.kind !== 'url' && isSameOrigin(src, baseURI)) sandbox.push('allow-same-origin');
+  return createFrameElement(document, frame, { src, sandbox: sandbox.join(' ') });
 }
 
 function isSameOrigin(value, baseURI) {
