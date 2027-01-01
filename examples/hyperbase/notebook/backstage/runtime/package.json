@@ -114,6 +114,9 @@
     "skills/notebook-docs/SKILL.md",
     "skills/notebook-prototypes/SKILL.md",
     "skills/notebook-sites/SKILL.md",
+    "skills/statefully/SKILL.md",
+    "skills/design-notebook-publishing/SKILL.md",
+    "skills/notebook-components/SKILL.md",
     "src/frame/"
   ],
   "scripts": {
