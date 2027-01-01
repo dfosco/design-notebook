@@ -5,6 +5,8 @@ description: Compose portable canvas layouts and edit Canvas MDX without editing
 
 # Notebook Canvases
 
+Where local geometry persistence is enabled, move one frame and reopen to verify the change. Static output is read-only.
+
 Use a Canvas for side-by-side states or a visual review. Group related widgets, give comparisons clear headings, and leave spacing for long labels and media. Start with the existing Canvas and supported widgets instead of inventing a renderer-specific type.
 
 Edit the colocated `*.canvas.mdx`. Keep the single `json canvas` fence and its `version`, `canvasId`, and `scope`. Edit the JSON under `state`: use unique widget/connector IDs, finite coordinates, and valid endpoint IDs. Preserve existing IDs. For prototype or Site frames, prefer `props.artifactId` and optional `props.viewId` from a real descriptor. Keep images portable, and don't add live terminal/agent widgets, local credentials, or filesystem paths to a public projection.

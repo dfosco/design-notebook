@@ -14,3 +14,7 @@ Run `npm install`, `npm run dev`, and `npm run build` from this root. Author at 
 In the app-installed Demo, `backstage/config/examples/` mirrors the app defaults and is never loaded as configuration. Copy a reference file to `backstage/config/` before editing, or edit the existing active override.
 
 For demo project acceptance and structure, read [the implementation guide](backstage/demo-implementation-guide.md).
+
+- [statefully](backstage/runtime/skills/statefully/SKILL.md)
+- [design-notebook-publishing](backstage/runtime/skills/design-notebook-publishing/SKILL.md)
+- [notebook-components](backstage/runtime/skills/notebook-components/SKILL.md)
