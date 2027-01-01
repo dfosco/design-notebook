@@ -32,3 +32,8 @@ export interface NotebookShellProps {
 }
 
 export function NotebookShell(props: NotebookShellProps): import('react').ReactElement
+
+type RendererKind = 'notebook' | 'canvas'
+type RendererRegistry = Partial<Record<RendererKind, { version: 1; capabilities: string[]; component: import('react').FunctionComponent<any> }>>
+export const RendererProvider: import('react').Provider<RendererRegistry | null>
+export function selectRenderer(registry: RendererRegistry | null, kind: RendererKind, required?: string[]): { status: 'default' } | { status: 'selected'; component: import('react').FunctionComponent<any> } | { status: 'fallback'; kind: RendererKind; reason: string; missing?: string[] }
