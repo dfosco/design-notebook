@@ -1,3 +1,6 @@
+import { useRenderer } from './renderer.js'
+export { RendererProvider } from './renderer.js'
+export { selectRenderer } from './contract.mjs'
 import { bindNotebookFrameTheme } from '../../core/runtime/frame-theme.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { materializeCanvas } from '../../canvas-renderer/index.js'
@@ -194,12 +197,13 @@ function resolverForShell({ resolveArtifact, resolveAsset, artifacts, mode, base
 }
 
 function CanvasScene({ artifact, scene, diagnostics, mode, revision, saveCanvasGeometry, onDiagnostic, toolsVisible }) {
+  const Canvas = useRenderer('canvas', InteractiveCanvas, ['geometry', 'frames'])
   useEffect(() => {
     for (const diagnostic of diagnostics) onDiagnostic?.({ ...diagnostic, artifactPath: artifact.path })
   }, [artifact.path, diagnostics, onDiagnostic])
   return React.createElement(React.Fragment, null,
     toolsVisible && React.createElement(NotebookCanvasHeading, { title: scene.title || artifact.title || artifact.id }),
-    React.createElement(InteractiveCanvas, {
+    React.createElement(Canvas, {
       scene, canvasId: scene.canvasId, revision, mode, saveCanvasGeometry, showTitle: false,
       renderControls: controls => toolsVisible ? React.createElement(NotebookCanvasToolbar, controls) : null,
     }),
@@ -314,7 +318,12 @@ function RenderArtifact({ artifact, selection, graph, mode, baseUrl, resolveArti
 }
 
 /** Package-owned shell. The host supplies discovery data, loaders, and URL resolvers. */
-export function NotebookShell({ graph, sidebarEntries = graph?.entries ?? EMPTY, stories = EMPTY, error, mode = 'local', baseUrl, routeBase = '/', resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, loadDocument, customCssUrl, onDiagnostic, className = '' }) {
+export function NotebookShell(props) {
+  const Shell = useRenderer('notebook', ReferenceShell, ['navigation'])
+  return React.createElement(Shell, props)
+}
+
+function ReferenceShell({ graph, sidebarEntries = graph?.entries ?? EMPTY, stories = EMPTY, error, mode = 'local', baseUrl, routeBase = '/', resolveArtifact, resolveAsset, loadCanvas, saveCanvasGeometry, loadDocument, customCssUrl, onDiagnostic, className = '' }) {
   const artifacts = Array.isArray(graph?.artifacts) ? graph.artifacts : EMPTY
   const graphReady = graph != null
   const startPageId = graph?.startPageId
